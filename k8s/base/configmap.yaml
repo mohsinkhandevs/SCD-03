@@ -24,7 +24,7 @@ data:
   # answerable golden questions (docs/PIPELINE.md). The old 0.35 predates the prefixes
   # and rejected nothing. Topically adjacent absences (hostel 0.674, bus 0.652) pass
   # the floor and are left to the grounded-generation abstention.
-  RELEVANCE_FLOOR: "0.64"
+  RELEVANCE_FLOOR: "0.95"
   # Cache threshold 0.96 = the lowest value with ZERO false hits on 7 near-miss question pairs
   # measured on the live stack (docs/adr/0002-semantic-cache-redis.md): 0.92 served the
   # "PLOs now" answer to "PLOs before 2024" (cosine 0.952).
