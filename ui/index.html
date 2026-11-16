@@ -2,96 +2,865 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>RAHBAR — Grounded Q&amp;A</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M16 6l4.5 10L16 26l-4.5-10z' fill='white' fill-opacity='.95'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%236366f1'/%3E%3C/svg%3E">
+<script>
+  // Apply the saved / system theme before first paint (no flash).
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('rahbar.theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
-  #abstain { display: none; background: #fff3cd; border: 1px solid #e0a800; padding: .75rem; margin: 1rem 0; }
-  #answer { margin-top: 1rem; line-height: 1.5; }
-  #answer p { margin: .4rem 0; }
-  #answer ul, #answer ol { margin: .4rem 0 .4rem 1.2rem; padding-left: .8rem; }
-  #citations { margin-top: 1rem; font-size: .9rem; }
-  #citations li { margin-bottom: .25rem; }
-  #error { color: #b00020; margin-top: 1rem; }
-  input, button { font-size: 1rem; padding: .5rem; }
-  input { width: 70%; }
+  :root {
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --maxw: 820px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  [data-theme="light"] {
+    --bg: #f6f7fb;
+    --bg-glow: rgba(99, 102, 241, .10);
+    --surface: #ffffff;
+    --surface-2: #f2f3f8;
+    --surface-3: #e9ebf3;
+    --border: #e3e6ee;
+    --border-strong: #d3d7e3;
+    --text: #12141b;
+    --text-2: #3b4150;
+    --muted: #6b7283;
+    --accent: #5b5bf0;
+    --accent-strong: #4338ca;
+    --accent-soft: #eef0ff;
+    --accent-ring: rgba(91, 91, 240, .28);
+    --user-bg: linear-gradient(135deg, #5b5bf0, #7c4dea);
+    --user-text: #ffffff;
+    --warn-bg: #fff8eb;
+    --warn-border: #f6d48f;
+    --warn-text: #7a4a00;
+    --warn-icon: #d98a00;
+    --danger-bg: #fff1f2;
+    --danger-border: #fecdd3;
+    --danger-text: #9f1239;
+    --ok: #16a34a;
+    --ok-soft: #e8f7ee;
+    --mid: #b7791f;
+    --mid-soft: #fdf3e1;
+    --low: #be123c;
+    --low-soft: #fdecef;
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -8px rgba(16, 24, 40, .10);
+    --shadow-lg: 0 2px 4px rgba(16, 24, 40, .04), 0 20px 48px -12px rgba(16, 24, 40, .18);
+    --header-bg: rgba(246, 247, 251, .78);
+  }
+  [data-theme="dark"] {
+    --bg: #0b0d13;
+    --bg-glow: rgba(124, 108, 255, .14);
+    --surface: #13161f;
+    --surface-2: #1a1e29;
+    --surface-3: #232836;
+    --border: #232835;
+    --border-strong: #303747;
+    --text: #eceef4;
+    --text-2: #c4c9d6;
+    --muted: #8d94a6;
+    --accent: #8b8dff;
+    --accent-strong: #a5a7ff;
+    --accent-soft: rgba(139, 141, 255, .12);
+    --accent-ring: rgba(139, 141, 255, .35);
+    --user-bg: linear-gradient(135deg, #5b5bf0, #7c4dea);
+    --user-text: #ffffff;
+    --warn-bg: rgba(245, 166, 35, .08);
+    --warn-border: rgba(245, 166, 35, .30);
+    --warn-text: #f3cf8b;
+    --warn-icon: #f5a623;
+    --danger-bg: rgba(244, 63, 94, .08);
+    --danger-border: rgba(244, 63, 94, .30);
+    --danger-text: #fda4af;
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, .10);
+    --mid: #fbbf24;
+    --mid-soft: rgba(251, 191, 36, .10);
+    --low: #fb7185;
+    --low-soft: rgba(251, 113, 133, .10);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -8px rgba(0, 0, 0, .5);
+    --shadow-lg: 0 2px 4px rgba(0, 0, 0, .3), 0 24px 56px -12px rgba(0, 0, 0, .6);
+    --header-bg: rgba(11, 13, 19, .72);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    background:
+      radial-gradient(1200px 520px at 50% -180px, var(--bg-glow), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button, textarea, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+  /* ---------- header ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px max(20px, env(safe-area-inset-left));
+    background: var(--header-bg);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    flex: none; width: 36px; height: 36px; border-radius: 11px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    box-shadow: 0 6px 16px -6px rgba(99, 102, 241, .6), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+  .logo svg { width: 20px; height: 20px; }
+  .brand-text { min-width: 0; }
+  .brand-name { font-weight: 700; letter-spacing: .04em; font-size: 15px; line-height: 1.2; }
+  .brand-tag { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .actions { display: flex; align-items: center; gap: 6px; }
+
+  .status {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 12px; margin-right: 4px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface); color: var(--text-2);
+    font-size: 12.5px; font-weight: 500; white-space: nowrap;
+    box-shadow: var(--shadow-sm);
+  }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); position: relative; }
+  .status[data-state="ready"] .dot { background: var(--ok); }
+  .status[data-state="ready"] .dot::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    background: var(--ok); opacity: .35; animation: ping 2.2s var(--ease) infinite;
+  }
+  .status[data-state="degraded"] .dot { background: var(--mid); }
+  .status[data-state="offline"] .dot { background: var(--low); }
+  @keyframes ping { 0% { transform: scale(.6); opacity: .45; } 80%, 100% { transform: scale(1.6); opacity: 0; } }
+
+  .icon-btn {
+    width: 36px; height: 36px; display: grid; place-items: center;
+    border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted);
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .icon-btn:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  [data-theme="dark"] .i-sun { display: block; } [data-theme="dark"] .i-moon { display: none; }
+  [data-theme="light"] .i-sun { display: none; } [data-theme="light"] .i-moon { display: block; }
+
+  /* ---------- thread ---------- */
+  .thread { flex: 1; overflow-y: auto; scroll-behavior: smooth; overscroll-behavior: contain; }
+  .thread-inner { max-width: var(--maxw); margin: 0 auto; padding: 28px 20px 24px; }
+
+  /* welcome */
+  .welcome { padding: 6vh 0 12px; text-align: center; animation: rise .5s var(--ease) both; }
+  .welcome .logo { width: 60px; height: 60px; border-radius: 18px; margin: 0 auto 20px; }
+  .welcome .logo svg { width: 32px; height: 32px; }
+  .welcome h1 {
+    margin: 0 0 10px; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; letter-spacing: -.02em; font-weight: 700;
+  }
+  .welcome h1 .grad { background: linear-gradient(135deg, #6366f1, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .welcome p.lead { margin: 0 auto; max-width: 540px; color: var(--muted); font-size: 15.5px; }
+  .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 32px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text-2); box-shadow: var(--shadow-sm);
+  }
+  .pill svg { width: 14px; height: 14px; color: var(--accent); }
+  .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: left; }
+  .suggestion {
+    display: flex; flex-direction: column; gap: 6px; padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); text-align: left;
+    transition: transform .18s var(--ease), border-color .18s, box-shadow .18s;
+  }
+  .suggestion:hover { transform: translateY(-2px); border-color: var(--accent-ring); box-shadow: var(--shadow); }
+  .suggestion .cat {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent);
+  }
+  .suggestion .cat svg { width: 14px; height: 14px; }
+  .suggestion .q { font-size: 14px; color: var(--text); line-height: 1.45; }
+  .suggestion.out .cat { color: var(--warn-icon); }
+
+  /* messages */
+  .msg { display: flex; gap: 12px; margin: 0 0 22px; animation: rise .35s var(--ease) both; }
+  .msg.user { justify-content: flex-end; }
+  .bubble {
+    max-width: min(560px, 85%); padding: 11px 16px;
+    background: var(--user-bg); color: var(--user-text);
+    border-radius: 18px 18px 6px 18px;
+    box-shadow: 0 8px 20px -10px rgba(91, 91, 240, .55);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .avatar {
+    flex: none; width: 32px; height: 32px; border-radius: 10px; margin-top: 2px;
+    display: grid; place-items: center; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    box-shadow: 0 4px 12px -4px rgba(99, 102, 241, .55);
+  }
+  .avatar svg { width: 17px; height: 17px; }
+  .card {
+    flex: 1; min-width: 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px var(--radius) var(--radius) var(--radius);
+    padding: 16px 18px 12px; box-shadow: var(--shadow);
+  }
+
+  /* answer markdown */
+  .md { color: var(--text); overflow-wrap: anywhere; }
+  .md > :first-child { margin-top: 0; }
+  .md > :last-child { margin-bottom: 0; }
+  .md p { margin: 0 0 10px; }
+  .md h4 { margin: 14px 0 6px; font-size: 14.5px; font-weight: 650; }
+  .md ul, .md ol { margin: 4px 0 10px; padding-left: 22px; }
+  .md li { margin: 4px 0; padding-left: 2px; }
+  .md li::marker { color: var(--accent); }
+  .md strong { font-weight: 650; }
+  .md code {
+    font-family: var(--mono); font-size: .88em; padding: 1px 6px; border-radius: 6px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+
+  /* notices */
+  .notice {
+    display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; margin: 0 0 4px;
+    background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text);
+  }
+  .notice svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--warn-icon); }
+  .notice-title { font-weight: 650; margin-bottom: 2px; }
+  .notice-body { font-size: 14px; opacity: .92; }
+  .notice.error { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+  .notice.error svg { color: var(--danger-text); }
+  .notice.muted { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+  .notice.muted svg { color: var(--muted); }
+
+  /* sources */
+  .sources { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-strong); }
+  .sources-head {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+    font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  }
+  .sources-head .count {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent); font-size: 11px; letter-spacing: 0;
+  }
+  .source-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .source {
+    display: flex; align-items: center; gap: 10px; padding: 9px 11px; min-width: 0;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  }
+  .source .num {
+    flex: none; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
+    background: var(--surface); border: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--muted);
+  }
+  .source .doc-info { min-width: 0; flex: 1; }
+  .source .doc { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .source .loc { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kind {
+    flex: none; font-size: 10px; font-weight: 700; letter-spacing: .05em; padding: 2px 6px; border-radius: 5px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .kind.web { background: var(--ok-soft); color: var(--ok); }
+
+  /* meta row */
+  .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); font-weight: 500; white-space: nowrap;
+  }
+  .badge svg { width: 13px; height: 13px; }
+  .badge .bar { display: inline-flex; gap: 2px; }
+  .badge .bar i { width: 3px; height: 9px; border-radius: 2px; background: currentColor; opacity: .25; }
+  .badge.cache-hit { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+  .badge.high { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+  .badge.medium { color: var(--mid); background: var(--mid-soft); border-color: transparent; }
+  .badge.low { color: var(--low); background: var(--low-soft); border-color: transparent; }
+  .badge.high .bar i { opacity: 1; }
+  .badge.medium .bar i:nth-child(-n+2) { opacity: 1; }
+  .badge.low .bar i:first-child { opacity: 1; }
+  .spacer { display: none; }
+  .meta .act:first-of-type { margin-left: auto; }  /* actions stay right-aligned even when the row wraps */
+  .act {
+    display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px;
+    border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12.5px;
+    transition: background .15s, color .15s;
+  }
+  .act:hover { background: var(--surface-2); color: var(--text); }
+  .act svg { width: 14px; height: 14px; }
+  .act.done { color: var(--ok); }
+
+  /* pending */
+  .typing { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+  .dots { display: inline-flex; gap: 4px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: bounce 1.2s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-5px); opacity: 1; } }
+  .skeleton { margin-top: 14px; display: grid; gap: 8px; }
+  .skeleton i {
+    display: block; height: 10px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+    background-size: 200% 100%; animation: shimmer 1.4s linear infinite;
+  }
+  .skeleton i:nth-child(1) { width: 92%; } .skeleton i:nth-child(2) { width: 76%; } .skeleton i:nth-child(3) { width: 54%; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .elapsed { font-variant-numeric: tabular-nums; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- composer ---------- */
+  .composer-wrap {
+    padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 65%, transparent);
+  }
+  .composer-inner { max-width: var(--maxw); margin: 0 auto; }
+  .composer {
+    display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 20px;
+    box-shadow: var(--shadow-lg); transition: border-color .15s, box-shadow .15s;
+  }
+  .composer:focus-within { border-color: var(--accent); box-shadow: var(--shadow-lg), 0 0 0 4px var(--accent-ring); }
+  .composer textarea {
+    flex: 1; min-height: 40px; max-height: 200px; padding: 9px 0; resize: none;
+    border: 0; outline: 0; background: transparent; line-height: 1.5; font-size: 15px;
+  }
+  .composer textarea::placeholder { color: var(--muted); }
+  .send {
+    flex: none; width: 40px; height: 40px; border-radius: 13px; border: 0; display: grid; place-items: center;
+    background: linear-gradient(135deg, #5b5bf0, #7c4dea); color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(91, 91, 240, .7);
+    transition: transform .12s, opacity .15s, filter .15s;
+  }
+  .send:hover:not(:disabled) { filter: brightness(1.08); }
+  .send:active:not(:disabled) { transform: scale(.94); }
+  .send:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+  .send svg { width: 18px; height: 18px; }
+  .send .i-stop { display: none; }
+  .send.stop { background: var(--text); color: var(--bg); }
+  .send.stop .i-send { display: none; } .send.stop .i-stop { display: block; }
+
+  .composer-meta { display: flex; align-items: center; gap: 14px; padding: 8px 6px 0; font-size: 12px; color: var(--muted); }
+  .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch {
+    position: relative; width: 30px; height: 18px; border-radius: 999px; background: var(--surface-3);
+    border: 1px solid var(--border-strong); transition: background .2s, border-color .2s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s var(--ease);
+  }
+  .toggle input:checked + .switch { background: var(--accent); border-color: var(--accent); }
+  .toggle input:checked + .switch::after { transform: translateX(12px); }
+  .toggle input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--surface); }
+  .count-chars { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .count-chars.warn { color: var(--mid); } .count-chars.over { color: var(--low); font-weight: 600; }
+  .disclaimer { text-align: center; font-size: 11.5px; color: var(--muted); padding-top: 8px; opacity: .85; }
+
+  /* toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 120px; transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
+    padding: 8px 14px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 500;
+    box-shadow: var(--shadow-lg); transition: opacity .2s, transform .2s var(--ease); z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* scrollbar */
+  .thread::-webkit-scrollbar { width: 10px; }
+  .thread::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 10px; border: 3px solid var(--bg); }
+
+  @media (max-width: 640px) {
+    body { font-size: 14.5px; }
+    .brand-tag, .hint { display: none; }
+    .status .label-long { display: none; }
+    .suggestions { grid-template-columns: 1fr; }
+    .welcome { padding-top: 3vh; }
+    .thread-inner { padding: 20px 14px; }
+    .composer-wrap { padding-left: 12px; padding-right: 12px; }
+    .avatar { display: none; }
+    .card { border-radius: var(--radius); }
+    .bubble { max-width: 90%; }
+  }
+  /* Touch screens: no sticky hover states after a tap. */
+  @media (hover: none) {
+    .suggestion:hover { transform: none; border-color: var(--border); box-shadow: var(--shadow-sm); }
+    .act:hover, .icon-btn:hover { background: transparent; border-color: transparent; color: var(--muted); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
-<h1>RAHBAR</h1>
-<p>Ask about FAST-NUCES academic rules. Answers come only from the indexed corpus, with citations — or the system says it does not know.</p>
-<form id="chat-form">
-  <input id="question" type="text" minlength="3" maxlength="500" required
-         placeholder="e.g. Can I register for a course after failing its prerequisite?">
-  <button type="submit">Ask</button>
-</form>
-<div id="abstain" role="alert"><strong>Not covered by the corpus.</strong> The documents do not contain an answer to this question, so RAHBAR is abstaining rather than guessing.</div>
-<div id="answer"></div>
-<ul id="citations"></ul>
-<div id="error"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2.8l4.2 9.2L12 21.2 7.8 12z" fill="#fff" fill-opacity=".95"/><path d="M12 2.8L16.2 12H7.8z" fill="#fff"/><circle cx="12" cy="12" r="1.7" fill="#6d5cf0"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 001 1h4"/><path d="M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2z"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 5-10 5L2 7z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M8.2 13.2L7 22l5-3 5 3-1.2-8.8"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-search-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3M8.5 8.5l5 5M13.5 8.5l-5 5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></symbol>
+  <symbol id="i-bolt-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9z" opacity=".55"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg><use href="#i-logo"/></svg></div>
+      <div class="brand-text">
+        <div class="brand-name">RAHBAR</div>
+        <div class="brand-tag">Grounded answers from FAST-NUCES documents</div>
+      </div>
+    </div>
+    <div class="actions">
+      <span id="status" class="status" data-state="checking" role="status" title="Service status">
+        <span class="dot" aria-hidden="true"></span><span id="status-label">Connecting…</span>
+      </span>
+      <button id="new-chat" class="icon-btn" type="button" title="New chat" aria-label="Start a new chat"><svg><use href="#i-plus"/></svg></button>
+      <button id="theme" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle light or dark theme">
+        <svg class="i-sun"><use href="#i-sun"/></svg><svg class="i-moon"><use href="#i-moon"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="thread" class="thread">
+    <div class="thread-inner">
+      <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+        <div class="logo" aria-hidden="true"><svg><use href="#i-logo"/></svg></div>
+        <h1 id="welcome-title">Ask <span class="grad">RAHBAR</span> about university rules</h1>
+        <p class="lead">Answers come only from official FAST-NUCES documents — with page-level citations. If the documents don't cover it, RAHBAR says so instead of guessing.</p>
+        <div class="pills">
+          <span class="pill"><svg><use href="#i-quote"/></svg>Every claim cited</span>
+          <span class="pill"><svg><use href="#i-shield"/></svg>Abstains when unsure</span>
+          <span class="pill"><svg><use href="#i-layers"/></svg>Current policy versions</span>
+        </div>
+        <div class="suggestions" id="suggestions">
+          <button class="suggestion" type="button" data-q="Can a student register for a course after failing its prerequisite?">
+            <span class="cat"><svg><use href="#i-book"/></svg>Registration</span>
+            <span class="q">Can a student register for a course after failing its prerequisite?</span>
+          </button>
+          <button class="suggestion" type="button" data-q="What is the tuition fee per credit hour?">
+            <span class="cat"><svg><use href="#i-wallet"/></svg>Fees</span>
+            <span class="q">What is the tuition fee per credit hour?</span>
+          </button>
+          <button class="suggestion" type="button" data-q="What is the minimum CGPA required to remain in good academic standing?">
+            <span class="cat"><svg><use href="#i-award"/></svg>Academic standing</span>
+            <span class="q">What is the minimum CGPA required to remain in good academic standing?</span>
+          </button>
+          <button class="suggestion" type="button" data-q="What is the university's attendance requirement for a course?">
+            <span class="cat"><svg><use href="#i-calendar"/></svg>Attendance</span>
+            <span class="q">What is the university's attendance requirement for a course?</span>
+          </button>
+        </div>
+      </section>
+      <div id="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    </div>
+  </main>
+
+  <footer class="composer-wrap">
+    <div class="composer-inner">
+      <form id="composer" class="composer" autocomplete="off">
+        <label for="question" class="sr-only">Your question</label>
+        <textarea id="question" rows="1" maxlength="500" placeholder="Ask about rules, fees, grading…"></textarea>
+        <button id="send" class="send" type="submit" aria-label="Send question" disabled>
+          <svg class="i-send"><use href="#i-send"/></svg><svg class="i-stop"><use href="#i-stop"/></svg>
+        </button>
+      </form>
+      <div class="composer-meta">
+        <label class="toggle" title="Also search superseded (older) versions of policies">
+          <input id="old-versions" type="checkbox"><span class="switch" aria-hidden="true"></span>Include older versions
+        </label>
+        <span class="hint"><span class="kbd">Enter</span> to send · <span class="kbd">Shift</span>+<span class="kbd">Enter</span> new line</span>
+        <span id="count" class="count-chars" aria-live="off">0 / 500</span>
+      </div>
+      <div class="disclaimer">Answers are generated by a local language model from indexed documents. Check the cited source before relying on it.</div>
+    </div>
+  </footer>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
 <script>
-  // Minimal, safe Markdown (bold, bullet / numbered lists, paragraphs): all text is HTML-escaped first.
-  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function inline(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+(function () {
+  'use strict';
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const MIN = 3, MAX = 500, STORE = 'rahbar.chat.v1', KEEP = 60;
+  const icon = (name, cls) => '<svg' + (cls ? ' class="' + cls + '"' : '') + ' aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+
+  // All text is HTML-escaped first; only a tiny safe Markdown subset is then re-introduced.
+  function esc(t) {
+    return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function inline(t) {
+    return esc(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  }
   function renderMarkdown(text) {
     const out = []; let list = null;
     const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
-    text.split(/\r?\n/).forEach((raw) => {
+    String(text || '').split(/\r?\n/).forEach((raw) => {
       const line = raw.replace(/^\s*(>\s*)+/, '').trim();  // the model sometimes prefixes lines with '>'
-      const b = line.match(/^[-*\u2022]\s+(.*)$/), n = line.match(/^\d+[.)]\s+(.*)$/);
+      const b = line.match(/^[-*•]\s+(.*)$/), n = line.match(/^\d+[.)]\s+(.*)$/), h = line.match(/^#{1,6}\s+(.*)$/);
       if (b || n) {
         const kind = b ? 'ul' : 'ol';
         if (list !== kind) { close(); out.push('<' + kind + '>'); list = kind; }
         out.push('<li>' + inline((b || n)[1]) + '</li>');
-      } else if (line) { close(); out.push('<p>' + inline(line) + '</p>'); }
+      } else if (h) { close(); out.push('<h4>' + inline(h[1]) + '</h4>'); }
+      else if (line) { close(); out.push('<p>' + inline(line) + '</p>'); }
       else { close(); }
     });
     close();
     return out.join('');
   }
-  const form = document.getElementById('chat-form');
-  const q = document.getElementById('question');
-  const answerEl = document.getElementById('answer');
-  const citationsEl = document.getElementById('citations');
-  const abstainEl = document.getElementById('abstain');
-  const errorEl = document.getElementById('error');
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const question = q.value.trim();
-    if (question.length < 3 || question.length > 500) return;
-    answerEl.textContent = 'Thinking…';
-    citationsEl.innerHTML = '';
-    abstainEl.style.display = 'none';
-    errorEl.textContent = '';
+
+  // "Academic_Rules_Handbook_2026.pdf" -> { name: "Academic Rules Handbook 2026", kind: "PDF" }
+  function prettySource(src) {
+    const s = String(src || 'Unknown source');
+    const ext = (s.match(/\.([a-z0-9]+)$/i) || [])[1] || '';
+    const name = s.replace(/\.[a-z0-9]+$/i, '').replace(/_page$/i, '').replace(/_+/g, ' ').trim() || s;
+    const kind = /^pdf$/i.test(ext) ? 'PDF' : /^html?$/i.test(ext) ? 'WEB' : (ext.toUpperCase() || 'DOC');
+    return { name, kind };
+  }
+  function locLabel(c) {
+    // Page first: section titles can be long and get truncated, the page number must stay visible.
+    const parts = [];
+    const sec = String(c.section || '').trim();
+    if (c.page) parts.push('p. ' + c.page);
+    if (sec) parts.push(/^[\d.]+[a-z]?$/i.test(sec) ? '§ ' + sec : sec);
+    return parts.join(' · ');
+  }
+
+  // Accept both the nested (answer: {...}) and the flat response shapes.
+  function normalize(data) {
+    const a = (data && typeof data.answer === 'object' && data.answer) ? data.answer : {};
+    const text = typeof data.answer === 'string' ? data.answer : (a.answer || '');
+    const fromCtx = typeof a.answered_from_context === 'boolean' ? a.answered_from_context : data.answered_from_context;
+    const cites = Array.isArray(a.citations) ? a.citations : (Array.isArray(data.citations) ? data.citations : []);
+    const seen = new Set();
+    const citations = cites.filter((c) => {
+      const k = [c.source, c.section, c.page].join('|');
+      if (seen.has(k)) return false; seen.add(k); return true;
+    });
+    return {
+      text, citations,
+      answered: fromCtx !== false,
+      confidence: a.confidence || data.confidence || null,
+      cacheHit: !!data.cache_hit,
+      latencyMs: typeof data.latency_ms === 'number' ? data.latency_ms : null,
+      requestId: data.request_id || ''
+    };
+  }
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  // ---------- state ----------
+  let messages = [];
+  try { messages = JSON.parse(localStorage.getItem(STORE) || '[]'); if (!Array.isArray(messages)) messages = []; } catch (e) { messages = []; }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(messages.slice(-KEEP))); } catch (e) {} };
+  let inflight = null;  // { controller, timer, el }
+
+  const thread = $('thread'), list = $('messages'), welcome = $('welcome');
+  const input = $('question'), sendBtn = $('send'), form = $('composer'), count = $('count'), oldV = $('old-versions');
+
+  function scrollDown() { requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; }); }
+  function syncWelcome() { welcome.hidden = messages.length > 0 || !!inflight; }
+
+  // ---------- rendering ----------
+  function userEl(text) {
+    const el = document.createElement('div');
+    el.className = 'msg user';
+    el.innerHTML = '<div class="bubble"></div>';
+    el.firstChild.textContent = text;
+    return el;
+  }
+  function botShell(inner) {
+    const el = document.createElement('div');
+    el.className = 'msg bot';
+    el.innerHTML = '<div class="avatar" aria-hidden="true">' + icon('logo') + '</div><div class="card">' + inner + '</div>';
+    return el;
+  }
+  function pendingEl() {
+    return botShell(
+      '<div class="typing"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span>Searching the documents and writing a cited answer… <span class="elapsed">0 s</span></span></div>' +
+      '<div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>'
+    );
+  }
+  function answerEl(m) {
+    const r = m.result;
+    let html = '';
+    if (!r.answered) {
+      const body = r.text && !/does not cover/i.test(r.text) ? esc(r.text)
+        : 'The indexed documents don’t contain an answer to this, so RAHBAR is abstaining rather than guessing. Try rephrasing, or check with the relevant office.';
+      html += '<div class="notice">' + icon('search-x') +
+        '<div><div class="notice-title">Not covered by the documents</div><div class="notice-body">' + body + '</div></div></div>';
+    } else {
+      html += '<div class="md">' + (renderMarkdown(r.text) || '<p><em>No answer text was returned.</em></p>') + '</div>';
+    }
+    if (r.citations.length) {
+      html += '<div class="sources"><div class="sources-head">Sources <span class="count">' + r.citations.length + '</span></div><div class="source-list">';
+      r.citations.forEach((c, i) => {
+        const p = prettySource(c.source);
+        html += '<div class="source" title="' + esc(c.source + ' — ' + locLabel(c)) + '">' +
+          '<span class="num">' + (i + 1) + '</span>' +
+          '<div class="doc-info"><div class="doc">' + esc(p.name) + '</div><div class="loc">' + esc(locLabel(c)) + '</div></div>' +
+          '<span class="kind' + (p.kind === 'WEB' ? ' web' : '') + '">' + esc(p.kind) + '</span></div>';
+      });
+      html += '</div></div>';
+    }
+    html += '<div class="meta">';
+    if (r.answered && r.confidence) {
+      const c = String(r.confidence).toLowerCase();
+      html += '<span class="badge ' + esc(c) + '" title="Model-reported confidence"><span class="bar"><i></i><i></i><i></i></span>' +
+        esc(c.charAt(0).toUpperCase() + c.slice(1)) + ' confidence</span>';
+    }
+    if (r.cacheHit) html += '<span class="badge cache-hit" title="Cache hit: served from the semantic cache (a similar question was answered before)">' + icon('bolt') + 'Cache hit</span>';
+    else if (m.skipCache) html += '<span class="badge" title="Regenerated: the semantic cache was skipped on purpose">' + icon('refresh') + 'Cache bypassed</span>';
+    else html += '<span class="badge" title="Cache miss: retrieved from the documents and generated fresh by the model">' + icon('bolt-off') + 'Cache miss</span>';
+    if (m.oldVersions) html += '<span class="badge" title="Superseded versions were included in the search">' + icon('history') + 'Incl. older versions</span>';
+    if (r.latencyMs != null) html += '<span class="badge" title="Server latency">' + icon('clock') + (r.latencyMs < 1000 ? Math.round(r.latencyMs) + ' ms' : (r.latencyMs / 1000).toFixed(1) + ' s') + '</span>';
+    html += '<span class="spacer"></span>' +
+      '<button class="act" type="button" data-act="copy" title="Copy answer and sources">' + icon('copy') + '<span>Copy</span></button>' +
+      '<button class="act" type="button" data-act="regen" title="Ask again, bypassing the cache">' + icon('refresh') + '<span>Regenerate</span></button>';
+    html += '</div>';
+    const el = botShell(html);
+    el.dataset.q = m.q;
+    el.dataset.old = m.oldVersions ? '1' : '';
+    return el;
+  }
+  function errorEl(m) {
+    const el = botShell(
+      (m.stopped
+        ? '<div class="notice muted">' + icon('stop') + '<div><div class="notice-title">Stopped</div>' +
+          '<div class="notice-body">You stopped this answer before it finished.</div></div></div>'
+        : '<div class="notice error">' + icon('alert') + '<div><div class="notice-title">Couldn’t get an answer</div>' +
+          '<div class="notice-body">' + esc(m.error) + '</div></div></div>') +
+      '<div class="meta"><span class="spacer"></span><button class="act" type="button" data-act="retry">' + icon('refresh') + '<span>Try again</span></button></div>'
+    );
+    el.dataset.q = m.q;
+    el.dataset.old = m.oldVersions ? '1' : '';
+    return el;
+  }
+  function renderMessage(m) {
+    if (m.role === 'user') return userEl(m.text);
+    if (m.error) return errorEl(m);
+    return answerEl(m);
+  }
+  function renderAll() {
+    list.innerHTML = '';
+    messages.forEach((m) => list.appendChild(renderMessage(m)));
+    syncWelcome();
+    scrollDown();
+  }
+
+  // ---------- networking ----------
+  function friendlyError(err, status, body) {
+    if (err && err.name === 'AbortError') return 'Stopped.';
+    if (status === 422) return 'The question must be between ' + MIN + ' and ' + MAX + ' characters.';
+    if (status === 429) return 'Too many requests right now — wait a moment and try again.';
+    if (status === 503) return 'The service is not ready yet (the document index may still be loading). Try again shortly.';
+    if (status === 504 || status === 502) return 'The language model took too long to respond. Try again.';
+    if (status) return 'The server returned an error (HTTP ' + status + ')' + (body ? ': ' + body.slice(0, 160) : '.');
+    return 'Could not reach the server. Check that the RAHBAR stack is running, then try again.';
+  }
+
+  async function ask(question, opts) {
+    opts = opts || {};
+    if (inflight) return;
+    const oldVersions = opts.oldVersions != null ? opts.oldVersions : oldV.checked;
+    if (!opts.silentUser) {
+      const um = { role: 'user', text: question };
+      messages.push(um); save();
+      list.appendChild(userEl(question));
+    }
+    const pend = pendingEl();
+    list.appendChild(pend);
+    const controller = new AbortController();
+    const started = Date.now();
+    const elapsedEl = pend.querySelector('.elapsed');
+    const timer = setInterval(() => { elapsedEl.textContent = Math.floor((Date.now() - started) / 1000) + ' s'; }, 250);
+    inflight = { controller, timer, el: pend };
+    setBusy(true); syncWelcome(); scrollDown();
+
+    let entry;
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question })
+        body: JSON.stringify({ question, follow_up: !!opts.skipCache, include_old_versions: !!oldVersions }),
+        signal: controller.signal
       });
-      if (!res.ok) throw new Error('Request failed: ' + res.status);
+      if (!res.ok) {
+        let body = '';
+        try { body = await res.text(); } catch (e) {}
+        throw Object.assign(new Error('http'), { status: res.status, body });
+      }
       const data = await res.json();
-      const ansObj = (typeof data.answer === 'object' && data.answer !== null) ? data.answer : {};
-      const answerText = typeof data.answer === 'string' ? data.answer : (ansObj.answer || '');
-      const answeredFromContext = typeof ansObj.answered_from_context === 'boolean'
-        ? ansObj.answered_from_context
-        : data.answered_from_context;
-      const citations = Array.isArray(ansObj.citations)
-        ? ansObj.citations
-        : (Array.isArray(data.citations) ? data.citations : []);
-
-      answerEl.innerHTML = renderMarkdown(answerText);
-      if (answeredFromContext === false) abstainEl.style.display = 'block';
-      citations.forEach((c) => {
-        const li = document.createElement('li');
-        li.textContent = c.source + ' — ' + c.section + ' (p. ' + c.page + ')';
-        citationsEl.appendChild(li);
-      });
+      entry = { role: 'bot', q: question, oldVersions: !!oldVersions, skipCache: !!opts.skipCache, result: normalize(data) };
     } catch (err) {
-      answerEl.textContent = '';
-      errorEl.textContent = 'Something went wrong: ' + err.message;
+      entry = { role: 'bot', q: question, oldVersions: !!oldVersions, error: friendlyError(err, err.status, err.body),
+                stopped: !!(err && err.name === 'AbortError') };
+    } finally {
+      clearInterval(timer);
+      inflight = null;
+      setBusy(false);
+    }
+    messages.push(entry); save();
+    pend.replaceWith(renderMessage(entry));
+    syncWelcome(); scrollDown();
+    input.focus();
+  }
+
+  // ---------- composer ----------
+  function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px'; }
+  function validLen() { const n = input.value.trim().length; return n >= MIN && n <= MAX; }
+  function updateComposer() {
+    const n = input.value.length;
+    count.textContent = n + ' / ' + MAX;
+    count.className = 'count-chars' + (n > MAX ? ' over' : n > MAX * 0.85 ? ' warn' : '');
+    if (!inflight) sendBtn.disabled = !validLen();
+    autosize();
+  }
+  function setBusy(busy) {
+    sendBtn.classList.toggle('stop', busy);
+    sendBtn.setAttribute('aria-label', busy ? 'Stop generating' : 'Send question');
+    sendBtn.disabled = busy ? false : !validLen();
+  }
+  function submit() {
+    if (inflight) { inflight.controller.abort(); return; }
+    if (!validLen()) return;
+    const q = input.value.trim();
+    input.value = ''; updateComposer();
+    ask(q);
+  }
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+  input.addEventListener('input', updateComposer);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!inflight) submit(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== input && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); }
+    if (e.key === 'Escape' && inflight) inflight.controller.abort();
+  });
+
+  $('suggestions').addEventListener('click', (e) => {
+    const b = e.target.closest('.suggestion'); if (b) ask(b.dataset.q);
+  });
+
+  // per-message actions (copy / regenerate / retry)
+  list.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.act'); if (!btn) return;
+    const msgEl = btn.closest('.msg');
+    const q = msgEl.dataset.q, old = !!msgEl.dataset.old;
+    const act = btn.dataset.act;
+    if (act === 'copy') {
+      const idx = Array.prototype.indexOf.call(list.children, msgEl);
+      const m = messages[idx];
+      if (!m || !m.result) return;
+      let txt = m.result.answered ? m.result.text : 'Not covered by the documents.';
+      if (m.result.citations.length) txt += '\n\nSources:\n' + m.result.citations.map((c, i) => (i + 1) + '. ' + c.source + ' — ' + locLabel(c)).join('\n');
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch (err) {
+        const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e2) {} ta.remove();
+      }
+      btn.classList.add('done'); btn.innerHTML = icon('check') + '<span>Copied</span>';
+      setTimeout(() => { btn.classList.remove('done'); btn.innerHTML = icon('copy') + '<span>Copy</span>'; }, 1600);
+    } else if (act === 'regen' || act === 'retry') {
+      if (inflight) return;
+      const idx = Array.prototype.indexOf.call(list.children, msgEl);
+      messages.splice(idx, 1); save();
+      msgEl.remove();
+      ask(q, { silentUser: true, skipCache: act === 'regen', oldVersions: old });
     }
   });
+
+  $('new-chat').addEventListener('click', () => {
+    if (inflight) inflight.controller.abort();
+    messages = []; save(); renderAll();
+    input.value = ''; updateComposer(); input.focus();
+    toast('Started a new chat');
+  });
+
+  $('theme').addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('rahbar.theme', next); } catch (e) {}
+  });
+
+  // ---------- service status (GET /api/readyz) ----------
+  const statusEl = $('status'), statusLabel = $('status-label');
+  async function checkStatus() {
+    try {
+      const res = await fetch('/api/readyz', { cache: 'no-store' });
+      let body = {};
+      try { body = await res.json(); } catch (e) {}
+      if (res.ok) {
+        statusEl.dataset.state = 'ready';
+        const n = Number(body.collection_count) || 0;  // numeric only, safe to inject
+        statusLabel.innerHTML = 'Online' + (n ? '<span class="label-long"> · ' + n.toLocaleString() + ' passages</span>' : '');
+        statusEl.title = 'Index ready' + (body.collection_count ? ' — ' + body.collection_count + ' passages indexed' : '');
+      } else {
+        statusEl.dataset.state = 'degraded';
+        statusLabel.textContent = 'Not ready';
+        statusEl.title = 'Not ready' + (body.dependency ? ': ' + body.dependency + (body.detail ? ' — ' + body.detail : '') : '');
+      }
+    } catch (e) {
+      statusEl.dataset.state = 'offline';
+      statusLabel.textContent = 'Offline';
+      statusEl.title = 'Cannot reach the API';
+    }
+  }
+  checkStatus();
+  setInterval(checkStatus, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkStatus(); });
+
+  // ---------- boot ----------
+  renderAll();
+  updateComposer();
+  input.focus();
+})();
 </script>
 </body>
 </html>
