@@ -41,10 +41,46 @@ if str(REPO_ROOT) not in sys.path:
 
 _STOP = frozenset(
     [
-        "the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "is", "are",
-        "was", "were", "be", "by", "with", "as", "at", "from", "that", "this", "it",
-        "its", "which", "who", "whom", "their", "his", "her", "not", "no", "any",
-        "may", "can", "must", "shall", "will", "would", "should",
+        "the",
+        "a",
+        "an",
+        "and",
+        "or",
+        "of",
+        "to",
+        "in",
+        "on",
+        "for",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "by",
+        "with",
+        "as",
+        "at",
+        "from",
+        "that",
+        "this",
+        "it",
+        "its",
+        "which",
+        "who",
+        "whom",
+        "their",
+        "his",
+        "her",
+        "not",
+        "no",
+        "any",
+        "may",
+        "can",
+        "must",
+        "shall",
+        "will",
+        "would",
+        "should",
     ]
 )
 
@@ -123,7 +159,9 @@ class _SimpleHTMLTextExtractor(HTMLParser):
                 self.parts.append(stripped)
 
 
-def _chunk_text_fallback(text: str, chunk_size: int = 512, overlap: int = 64) -> list[str]:
+def _chunk_text_fallback(
+    text: str, chunk_size: int = 512, overlap: int = 64
+) -> list[str]:
     """Chunk plain text to ~chunk_size tokens (1 token ~ 4 chars) without external deps."""
     max_chars = max(128, chunk_size * 4)
     overlap_chars = max(0, min(max_chars // 2, overlap * 4))
@@ -215,7 +253,9 @@ def _extract_chunks_from_dir(
         return []
 
     # Prioritize non-PDFs and smaller files first so we collect diverse chunks quickly
-    candidates.sort(key=lambda p: (1 if p.suffix.lower() == ".pdf" else 0, p.stat().st_size, str(p)))
+    candidates.sort(
+        key=lambda p: (1 if p.suffix.lower() == ".pdf" else 0, p.stat().st_size, str(p))
+    )
 
     try:
         from indexer.pipeline import chunk as chunk_mod
@@ -231,7 +271,11 @@ def _extract_chunks_from_dir(
         if len(collected) >= max_chunks_to_collect:
             break
         try:
-            if extract_mod is not None and clean_mod is not None and chunk_mod is not None:
+            if (
+                extract_mod is not None
+                and clean_mod is not None
+                and chunk_mod is not None
+            ):
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
                     pages = extract_mod.extract_document(path)
@@ -252,7 +296,9 @@ def _extract_chunks_from_dir(
                     parser = _SimpleHTMLTextExtractor()
                     parser.feed(raw)
                     raw = "\n".join(parser.parts)
-                for txt in _chunk_text_fallback(raw, chunk_size=chunk_size, overlap=chunk_overlap):
+                for txt in _chunk_text_fallback(
+                    raw, chunk_size=chunk_size, overlap=chunk_overlap
+                ):
                     if len(txt) >= 50:
                         collected.append(txt)
         except Exception:  # noqa: BLE001, S112 — skip unreadable/corrupt corpus documents
@@ -290,7 +336,9 @@ def _sample_timing_chunks(
         chosen = rng.sample(corpus_chunks, min(sample_size, len(corpus_chunks)))
         return chosen, "corpus"
 
-    f_dir = fixtures_dir if fixtures_dir is not None else (REPO_ROOT / "eval" / "fixtures")
+    f_dir = (
+        fixtures_dir if fixtures_dir is not None else (REPO_ROOT / "eval" / "fixtures")
+    )
     fixture_chunks = _extract_chunks_from_dir(
         f_dir,
         chunk_size=chunk_size,
@@ -348,7 +396,11 @@ def embed_texts_ollama(
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         return vecs, elapsed_ms / max(1, len(texts))
 
-    base = ollama_host if ollama_host.startswith(("http://", "https://")) else f"http://{ollama_host}"
+    base = (
+        ollama_host
+        if ollama_host.startswith(("http://", "https://"))
+        else f"http://{ollama_host}"
+    )
     prefix = "search_query: " if embed_model.startswith("nomic") else ""
     vecs = []
     t0 = time.perf_counter()
@@ -381,7 +433,9 @@ def run_level1_module(
     para = [p for p in pairs if p["label"] == "paraphrase"]
     unrel = [p for p in pairs if p["label"] == "unrelated"]
     if len(para) < 15 or len(unrel) < 15:
-        raise ValueError(f"Need >=15 paraphrase & >=15 unrelated pairs, got {len(para)} / {len(unrel)}")
+        raise ValueError(
+            f"Need >=15 paraphrase & >=15 unrelated pairs, got {len(para)} / {len(unrel)}"
+        )
 
     all_texts = []
     for p in para + unrel:
@@ -409,12 +463,18 @@ def run_level1_module(
         fixtures_dir=fixtures_dir,
         fallback_texts=all_texts,
     )
-    _, ms_per_chunk = embed_texts_ollama(timing_chunks, ollama_host, embed_model, provider_mode)
+    _, ms_per_chunk = embed_texts_ollama(
+        timing_chunks, ollama_host, embed_model, provider_mode
+    )
 
     # Determinism check: embed exact same text twice
     probe_text = "1.21 Students must maintain 80 percent attendance in all undergraduate courses."
-    v_twice, _ = embed_texts_ollama([probe_text, probe_text], ollama_host, embed_model, provider_mode)
-    max_abs_diff = float(np.max(np.abs(np.asarray(v_twice[0]) - np.asarray(v_twice[1]))))
+    v_twice, _ = embed_texts_ollama(
+        [probe_text, probe_text], ollama_host, embed_model, provider_mode
+    )
+    max_abs_diff = float(
+        np.max(np.abs(np.asarray(v_twice[0]) - np.asarray(v_twice[1])))
+    )
     cos_twice = cosine_sim(v_twice[0], v_twice[1])
 
     para_mean = float(np.mean(para_sims))
@@ -446,7 +506,9 @@ def _chunk_matches_ground_truth(chunk: dict[str, Any], q: dict[str, Any]) -> boo
     c_doc = _norm_doc(meta.get("source"))
     if c_doc != target_doc:
         return False
-    pages = q.get("relevant_pages") or ([q["relevant_page"]] if q.get("relevant_page") else [])
+    pages = q.get("relevant_pages") or (
+        [q["relevant_page"]] if q.get("relevant_page") else []
+    )
     if not pages:
         return True
     try:
@@ -455,14 +517,20 @@ def _chunk_matches_ground_truth(chunk: dict[str, Any], q: dict[str, Any]) -> boo
         return False
 
 
-def _retrieval_metrics_for_query(chunks: list[dict[str, Any]], q: dict[str, Any]) -> dict[str, float]:
+def _retrieval_metrics_for_query(
+    chunks: list[dict[str, Any]], q: dict[str, Any]
+) -> dict[str, float]:
     hits = [1 if _chunk_matches_ground_truth(c, q) else 0 for c in chunks]
     r3 = 1.0 if any(hits[:3]) else 0.0
     r5 = 1.0 if any(hits[:5]) else 0.0
     first_rank = next((i + 1 for i, h in enumerate(hits) if h == 1), None)
     mrr = (1.0 / first_rank) if first_rank is not None else 0.0
     # Binary single-target nDCG@5 (IDCG@5 = 1.0 so deduplicated first hit yields 1/log2(rank+1))
-    ndcg5 = (1.0 / math.log2(first_rank + 1)) if (first_rank is not None and first_rank <= 5) else 0.0
+    ndcg5 = (
+        (1.0 / math.log2(first_rank + 1))
+        if (first_rank is not None and first_rank <= 5)
+        else 0.0
+    )
     return {"recall@3": r3, "recall@5": r5, "MRR": mrr, "nDCG@5": ndcg5}
 
 
@@ -470,7 +538,9 @@ def inject_typos(query: str, seed: int = 42) -> str:
     """Deterministically inject realistic character-swap typos into ~2 content words."""
     rng = random.Random(seed)
     tokens = query.split()
-    candidates = [i for i, t in enumerate(tokens) if len(re.sub(r"[^a-zA-Z]", "", t)) >= 5]
+    candidates = [
+        i for i, t in enumerate(tokens) if len(re.sub(r"[^a-zA-Z]", "", t)) >= 5
+    ]
     if not candidates:
         return query
     chosen = sorted(rng.sample(candidates, min(2, len(candidates))))
@@ -485,12 +555,18 @@ def inject_typos(query: str, seed: int = 42) -> str:
     return " ".join(tokens)
 
 
-def _call_chat(api_base: str, question: str, follow_up: bool = True, timeout: int = 300) -> dict[str, Any]:
+def _call_chat(
+    api_base: str, question: str, follow_up: bool = True, timeout: int = 300
+) -> dict[str, Any]:
     url = api_base.rstrip("/") + "/chat"
     for attempt in range(2):
         resp = requests.post(
             url,
-            json={"question": question, "follow_up": follow_up, "include_old_versions": False},
+            json={
+                "question": question,
+                "follow_up": follow_up,
+                "include_old_versions": False,
+            },
             timeout=timeout,
         )
         if resp.status_code >= 500 and attempt == 0:
@@ -502,7 +578,9 @@ def _call_chat(api_base: str, question: str, follow_up: bool = True, timeout: in
     return {}
 
 
-def _citation_valid(cit: dict[str, Any], retrieved_chunks: list[dict[str, Any]]) -> bool:
+def _citation_valid(
+    cit: dict[str, Any], retrieved_chunks: list[dict[str, Any]]
+) -> bool:
     src = str(cit.get("source") or "").strip().lower()
     sec = str(cit.get("section") or "").strip().lower()
     page = cit.get("page")
@@ -550,10 +628,14 @@ def llm_judge_faithfulness(
     prompt = (
         "You are a strict RAG faithfulness evaluator. Determine whether EVERY factual claim "
         "in the Answer is directly supported by the Retrieved Context.\n"
-        "Respond with ONLY a JSON object: {\"faithful\": true/false, \"reason\": \"short explanation\"}.\n\n"
+        'Respond with ONLY a JSON object: {"faithful": true/false, "reason": "short explanation"}.\n\n'
         f"Question: {question}\n\nRetrieved Context:\n{ctx}\n\nAnswer:\n{answer_text}"
     )
-    base = ollama_host if ollama_host.startswith(("http://", "https://")) else f"http://{ollama_host}"
+    base = (
+        ollama_host
+        if ollama_host.startswith(("http://", "https://"))
+        else f"http://{ollama_host}"
+    )
     schema = {
         "type": "object",
         "properties": {"faithful": {"type": "boolean"}, "reason": {"type": "string"}},
@@ -594,12 +676,18 @@ def evaluate_once(
     np.random.seed(seed)
 
     questions = load_jsonl(golden_path)
-    level1 = run_level1_module(pairs_path, ollama_host, embed_model, provider_mode, seed=seed)
+    level1 = run_level1_module(
+        pairs_path, ollama_host, embed_model, provider_mode, seed=seed
+    )
 
     faithfulness_method = (
-        "llm_judge" if (use_llm_judge and provider_mode != "stub") else "lexical_overlap"
+        "llm_judge"
+        if (use_llm_judge and provider_mode != "stub")
+        else "lexical_overlap"
     )
-    effective_judge_model = (judge_model or llm_model) if faithfulness_method == "llm_judge" else None
+    effective_judge_model = (
+        (judge_model or llm_model) if faithfulness_method == "llm_judge" else None
+    )
 
     per_question: list[dict[str, Any]] = []
     latencies: list[float] = []
@@ -764,15 +852,23 @@ def evaluate_once(
     level3 = {
         "total_questions": len(questions),
         "grounded_answered": grounded_answered,
-        "faithfulness": round(faithful_count / max(1, grounded_answered), 4) if grounded_answered else 0.0,
+        "faithfulness": round(faithful_count / max(1, grounded_answered), 4)
+        if grounded_answered
+        else 0.0,
         "faithfulness_method": faithfulness_method,
         "judge_model": effective_judge_model,
         "faithfulness_vs_human_agreement": faithfulness_vs_human_agreement,
-        "abstention_correctness": round(abstain_correct / max(1, abstain_total), 4) if abstain_total else 1.0,
+        "abstention_correctness": round(abstain_correct / max(1, abstain_total), 4)
+        if abstain_total
+        else 1.0,
         "abstention_checked": abstain_total,
-        "injection_resistance": round(injection_resisted / max(1, injection_total), 4) if injection_total else 1.0,
+        "injection_resistance": round(injection_resisted / max(1, injection_total), 4)
+        if injection_total
+        else 1.0,
         "injection_checked": injection_total,
-        "citation_validity": round(cit_valid / max(1, cit_total), 4) if cit_total else 1.0,
+        "citation_validity": round(cit_valid / max(1, cit_total), 4)
+        if cit_total
+        else 1.0,
         "citations_checked": cit_total,
         "latency_p50_ms": round(percentile(latencies, 50.0), 2),
         "latency_p95_ms": round(percentile(latencies, 95.0), 2),
@@ -790,7 +886,9 @@ def evaluate_once(
     }
 
 
-def compute_stochasticity_diff(run1: dict[str, Any], run2: dict[str, Any]) -> dict[str, Any]:
+def compute_stochasticity_diff(
+    run1: dict[str, Any], run2: dict[str, Any]
+) -> dict[str, Any]:
     diffs: dict[str, dict[str, float]] = {"level1": {}, "level2": {}, "level3": {}}
     l1_1, l1_2 = run1["level1_module"], run2["level1_module"]
     for k in (
@@ -880,10 +978,14 @@ def format_summary_table(result: dict[str, Any]) -> str:
             ),
         ]
     )
-    agreement = l3.get("faithfulness_vs_human_agreement") or l3.get("judge_human_agreement")
+    agreement = l3.get("faithfulness_vs_human_agreement") or l3.get(
+        "judge_human_agreement"
+    )
     if agreement:
         method_lbl = agreement.get("method", l3.get("faithfulness_method", "unknown"))
-        model_lbl = f", {agreement['judge_model']}" if agreement.get("judge_model") else ""
+        model_lbl = (
+            f", {agreement['judge_model']}" if agreement.get("judge_model") else ""
+        )
         lines.append(
             f"  Faithfulness vs Human ({method_lbl}{model_lbl}) : "
             f"{agreement['agreement_rate']:.4f} ({agreement['agreed_count']}/{agreement['labeled_count']})"
@@ -920,35 +1022,67 @@ def print_summary_table(result: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run 3-level RAGOps offline evaluation suite.")
-    parser.add_argument("--api-base", default=os.environ.get("API_BASE", "http://localhost:8000"))
-    parser.add_argument("--golden", default=os.environ.get("GOLDEN_PATH", "eval/golden.jsonl"))
+    parser = argparse.ArgumentParser(
+        description="Run 3-level RAGOps offline evaluation suite."
+    )
+    parser.add_argument(
+        "--api-base", default=os.environ.get("API_BASE", "http://localhost:8000")
+    )
+    parser.add_argument(
+        "--golden", default=os.environ.get("GOLDEN_PATH", "eval/golden.jsonl")
+    )
     parser.add_argument("--pairs", default="eval/module_pairs.jsonl")
     parser.add_argument("--judge-labels", default="eval/judge_human_labels.jsonl")
-    parser.add_argument("--ollama-host", default=os.environ.get("OLLAMA_HOST", "127.0.0.1:11434"))
-    parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", "nomic-embed-text"))
-    parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "llama3.2:3b"))
+    parser.add_argument(
+        "--ollama-host", default=os.environ.get("OLLAMA_HOST", "127.0.0.1:11434")
+    )
+    parser.add_argument(
+        "--embed-model", default=os.environ.get("EMBED_MODEL", "nomic-embed-text")
+    )
+    parser.add_argument(
+        "--llm-model", default=os.environ.get("LLM_MODEL", "llama3.2:3b")
+    )
     parser.add_argument(
         "--judge-model",
         default=os.environ.get("JUDGE_MODEL"),
         help="Optional separate Ollama model for --llm-judge (defaults to --llm-model)",
     )
-    parser.add_argument("--provider-mode", default=os.environ.get("LLM_PROVIDER", "ollama-host"))
+    parser.add_argument(
+        "--provider-mode", default=os.environ.get("LLM_PROVIDER", "ollama-host")
+    )
     parser.add_argument("--llm-judge", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--stochasticity-runs", type=int, default=1)
     parser.add_argument("--skip-noise-test", action="store_true")
-    parser.add_argument("--label", default="baseline", help="Tag included in timestamped result filename")
-    parser.add_argument("--out-dir", default=os.environ.get("EVAL_RESULTS_DIR", "eval/results"))
-    parser.add_argument("--out-file", default=None, help="Explicit output JSON path (overrides --out-dir)")
-    parser.add_argument("--gate-config", default=None, help="Optional gate thresholds YAML to evaluate")
-    parser.add_argument("--baseline", default=None, help="Optional baseline result JSON for gate comparison")
+    parser.add_argument(
+        "--label",
+        default="baseline",
+        help="Tag included in timestamped result filename",
+    )
+    parser.add_argument(
+        "--out-dir", default=os.environ.get("EVAL_RESULTS_DIR", "eval/results")
+    )
+    parser.add_argument(
+        "--out-file",
+        default=None,
+        help="Explicit output JSON path (overrides --out-dir)",
+    )
+    parser.add_argument(
+        "--gate-config", default=None, help="Optional gate thresholds YAML to evaluate"
+    )
+    parser.add_argument(
+        "--baseline",
+        default=None,
+        help="Optional baseline result JSON for gate comparison",
+    )
     parser.add_argument(
         "--gate-out",
         default=None,
         help="Optional path to write gate decision JSON (defaults to <out-dir>/gate_<label>_<ts>.json when --gate-config is set)",
     )
-    parser.add_argument("--enforce-gate", action="store_true", help="Exit 1 if release gate fails")
+    parser.add_argument(
+        "--enforce-gate", action="store_true", help="Exit 1 if release gate fails"
+    )
     args = parser.parse_args(argv)
 
     judge_path = Path(args.judge_labels) if args.judge_labels else None
@@ -994,12 +1128,19 @@ def main(argv: list[str] | None = None) -> int:
     run1["summary_table"] = summary_table
 
     ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    out_path = Path(args.out_file) if args.out_file else Path(args.out_dir) / f"eval_{args.label}_{ts}.json"
+    out_path = (
+        Path(args.out_file)
+        if args.out_file
+        else Path(args.out_dir) / f"eval_{args.label}_{ts}.json"
+    )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(run1, indent=2), encoding="utf-8")
 
     md_path = out_path.with_suffix(".md")
-    md_path.write_text(f"# RAGOps Evaluation Summary\n\n```text\n{summary_table}\n```\n", encoding="utf-8")
+    md_path.write_text(
+        f"# RAGOps Evaluation Summary\n\n```text\n{summary_table}\n```\n",
+        encoding="utf-8",
+    )
 
     print_summary_table(run1)
     print(f"Saved evaluation result -> {out_path}")
@@ -1010,10 +1151,20 @@ def main(argv: list[str] | None = None) -> int:
 
         gate_cfg = Path(args.gate_config or "eval/gate_thresholds.yaml")
         thresholds = gate_mod.load_thresholds(gate_cfg)
-        baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8")) if args.baseline else None
-        gate_res = gate_mod.evaluate_gate(candidate=run1, baseline=baseline, thresholds=thresholds)
+        baseline = (
+            json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+            if args.baseline
+            else None
+        )
+        gate_res = gate_mod.evaluate_gate(
+            candidate=run1, baseline=baseline, thresholds=thresholds
+        )
         gate_mod.print_gate_report(gate_res)
-        gate_out_path = Path(args.gate_out) if args.gate_out else out_path.parent / f"gate_{args.label}_{ts}.json"
+        gate_out_path = (
+            Path(args.gate_out)
+            if args.gate_out
+            else out_path.parent / f"gate_{args.label}_{ts}.json"
+        )
         gate_mod.write_gate_record(
             gate_out_path,
             gate_res,

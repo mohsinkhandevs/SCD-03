@@ -571,7 +571,7 @@ def build_page1() -> list:
         p(
             f"{b('Jaweria Abdul Hameed \u2014 i243025')} \u00b7 jaweriahameed06@gmail.com<br/>"
             f"{b('Mohsin Khan \u2014 i243135')} \u00b7 mohsinkhan.devs@gmail.com<br/>"
-            f"{b('Repository:')} https://github.com/Jaweria-Abdul-Hameed/SCD-03<br/>"
+            f"{b('Repository:')} https://github.com/mohsinkhandevs/SCD-03<br/>"
             f"{b('Generator:')} {code('report/build_report.py')} (ReportLab Native PDF)",
             "meta_right",
         )

@@ -2,11 +2,13 @@
 Generator script for docs/DEMO-PREP-GUIDE.html
 Builds the comprehensive Technical Defense & Demo Preparation Dossier for Assignment 03 (RAGOps).
 """
+
 import os
 import shutil
 
 OUTPUT_HTML = "docs/DEMO-PREP-GUIDE.html"
 ROOT_HTML = "DEMO-PREP-GUIDE.html"
+
 
 def generate_dossier():
     html_content = """<!DOCTYPE html>
@@ -396,7 +398,7 @@ def generate_dossier():
     <div class="meta-grid">
       <div class="meta-item">
         <strong>Repository</strong>
-        <code>github.com/Jaweria-Abdul-Hameed/SCD-03</code>
+        <code>github.com/mohsinkhandevs/SCD-03</code>
       </div>
       <div class="meta-item">
         <strong>Engineered For</strong>
@@ -531,7 +533,7 @@ curl -X POST http://localhost:8000/chat -H "Content-Type: application/json" -d "
 
     <div class="step-node">
       <div class="step-title">Step 1: Clone Repository & Setup Virtual Environment</div>
-      <pre><code>git clone https://github.com/Jaweria-Abdul-Hameed/SCD-03.git
+      <pre><code>git clone https://github.com/mohsinkhandevs/SCD-03.git
 cd SCD-03
 python -m venv .venv
 .\\.venv\\Scripts\\activate
@@ -1818,9 +1820,11 @@ GUARDRAIL ACTIONS:
     shutil.copyfile(OUTPUT_HTML, ROOT_HTML)
     print(f"Mirrored to {ROOT_HTML}")
 
+
 def compile_pdf():
-    from pathlib import Path
     import subprocess
+    from pathlib import Path
+
     abs_html = Path(OUTPUT_HTML).resolve().as_uri()
     abs_pdf = str(Path("docs/DEMO-PREP-GUIDE.pdf").resolve()).replace("\\", "/")
     cmd = [
@@ -1829,13 +1833,14 @@ def compile_pdf():
         "--disable-gpu",
         "--no-pdf-header-footer",
         f"--print-to-pdf={abs_pdf}",
-        abs_html
+        abs_html,
     ]
     print(f"Compiling {abs_pdf} from {abs_html}...")
     subprocess.run(cmd, check=True)
     print(f"Successfully generated {abs_pdf}")
     shutil.copyfile("docs/DEMO-PREP-GUIDE.pdf", "DEMO-PREP-GUIDE.pdf")
     print("Mirrored to DEMO-PREP-GUIDE.pdf")
+
 
 if __name__ == "__main__":
     generate_dossier()

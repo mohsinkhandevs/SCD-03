@@ -107,7 +107,9 @@ def _deterministic_embed(texts: list[str]) -> list[list[float]]:
     return out
 
 
-def _write_doc(path: Path, source: str, title: str, version: str, doc_id: str, body: str) -> None:
+def _write_doc(
+    path: Path, source: str, title: str, version: str, doc_id: str, body: str
+) -> None:
     content = (
         f"---\n"
         f"source: {source}\n"
@@ -413,15 +415,28 @@ def test_batch_b_committed_corpus_verification_and_quarantine(tmp_path: Path):
     )
     by_src = {d["source"]: d for d in report["documents"]}
     assert report["counts"]["docs_scanned"] == 11
-    assert by_src["b04_exact_dup_scholarship.md"]["checks"]["uniqueness"]["pass"] is False
-    assert by_src["b05_exact_dup_research_grant.md"]["checks"]["uniqueness"]["pass"] is False
-    assert by_src["b06_near_dup_scholarship.md"]["checks"]["uniqueness"]["pass"] is False
+    assert (
+        by_src["b04_exact_dup_scholarship.md"]["checks"]["uniqueness"]["pass"] is False
+    )
+    assert (
+        by_src["b05_exact_dup_research_grant.md"]["checks"]["uniqueness"]["pass"]
+        is False
+    )
+    assert (
+        by_src["b06_near_dup_scholarship.md"]["checks"]["uniqueness"]["pass"] is False
+    )
     assert by_src["b07_corrupt_file.pdf"]["checks"]["quality"]["pass"] is False
     assert by_src["b07_corrupt_file.pdf"]["checks"]["completeness"]["pass"] is False
-    assert "0 != 0" not in by_src["b07_corrupt_file.pdf"]["checks"]["completeness"]["reason"]
+    assert (
+        "0 != 0"
+        not in by_src["b07_corrupt_file.pdf"]["checks"]["completeness"]["reason"]
+    )
     assert by_src["b08_truncated_policy.md"]["checks"]["completeness"]["pass"] is False
     assert by_src["b09_missing_metadata.md"]["checks"]["completeness"]["pass"] is False
-    assert by_src["b10_academic_rules_handbook_nov2026.md"]["disposition"] == "indexed_superseding"
+    assert (
+        by_src["b10_academic_rules_handbook_nov2026.md"]["disposition"]
+        == "indexed_superseding"
+    )
     assert by_src["b11_library_fine_addendum_injected.md"]["disposition"] == "indexed"
 
     vs_counts = report["vector_store_chunks_by_document"]
@@ -438,7 +453,9 @@ def test_batch_b_committed_corpus_verification_and_quarantine(tmp_path: Path):
 def test_a1_unreadable_zero_page_completeness_reason(tmp_path: Path, monkeypatch):
     """Unreadable / 0-page files must not report `declared page_count=0 != extracted_pages=0`."""
     corrupt_path = tmp_path / "b07_corrupt_file.pdf"
-    corrupt_path.write_bytes(b"%PDF-1.7\n%%CORRUPT_TRUNCATED_STREAM_BYTES_DO_NOT_PARSE\n")
+    corrupt_path.write_bytes(
+        b"%PDF-1.7\n%%CORRUPT_TRUNCATED_STREAM_BYTES_DO_NOT_PARSE\n"
+    )
 
     # 1. Direct verify_document path (0 pages returned with no exception, e.g. PyMuPDF)
     meta, pages = verify_mod.extract_document_metadata(corrupt_path, [])
@@ -463,7 +480,12 @@ def test_a1_unreadable_zero_page_completeness_reason(tmp_path: Path, monkeypatch
     # 2. Explicit page_count=0 with 0 extracted pages still avoids bogus `0 != 0`
     direct_zero = verify_mod.check_completeness(
         [],
-        {"source": "b07_corrupt_file.pdf", "title": "b07_corrupt_file", "version": "2026-06", "page_count": 0},
+        {
+            "source": "b07_corrupt_file.pdf",
+            "title": "b07_corrupt_file",
+            "version": "2026-06",
+            "page_count": 0,
+        },
     )
     assert direct_zero["pass"] is False
     assert (
@@ -522,7 +544,9 @@ def test_a1_unreadable_zero_page_completeness_reason(tmp_path: Path, monkeypatch
 def test_chunk_counts_by_document_tracks_active_and_superseded_counts():
     """store.chunk_counts_by_document breaks down active vs superseded per source."""
     client = _InMemoryChromaClient()
-    coll = client.get_or_create_collection("rahbar_corpus", metadata={"model_name": "m"})
+    coll = client.get_or_create_collection(
+        "rahbar_corpus", metadata={"model_name": "m"}
+    )
     coll.upsert(
         ids=["c1", "c2", "c3", "c4"],
         documents=["a", "b", "c", "d"],

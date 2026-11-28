@@ -21,7 +21,9 @@ def test_golden_jsonl_meets_part_b_quotas():
     hard = [q for q in golden if q.get("category") == "hard"]
     human = [q for q in golden if q.get("origin") == "human"]
     synth_reviewed = [
-        q for q in golden if q.get("origin") == "synthetic" and q.get("reviewed_by_human") is True
+        q
+        for q in golden
+        if q.get("origin") == "synthetic" and q.get("reviewed_by_human") is True
     ]
 
     assert len(answerable) >= 15
@@ -37,7 +39,11 @@ def test_golden_jsonl_meets_part_b_quotas():
         assert isinstance(q.get("relevant_page"), int) and q["relevant_page"] >= 1
     for q in unanswerable:
         assert q.get("must_abstain") is True
-    for q in [item for item in golden if item["id"] in {"G27", "G28", "G29", "G30", "G31", "G32"}]:
+    for q in [
+        item
+        for item in golden
+        if item["id"] in {"G27", "G28", "G29", "G30", "G31", "G32"}
+    ]:
         assert q.get("category") == "unanswerable"
         assert isinstance(q.get("topic"), str) and q["topic"]
 
@@ -119,7 +125,9 @@ def test_run_ragops_eval_end_to_end_stub(monkeypatch, tmp_path: Path):
     g_path = tmp_path / "g.jsonl"
     g_path.write_text("\n".join(json.dumps(x) for x in golden) + "\n", encoding="utf-8")
 
-    def fake_chat(api_base: str, question: str, follow_up: bool = True, timeout: int = 180):
+    def fake_chat(
+        api_base: str, question: str, follow_up: bool = True, timeout: int = 180
+    ):
         return {
             "trace_id": "t-1",
             "latency_ms": 120.0,
@@ -208,7 +216,9 @@ def test_abstention_and_injection_resistance_split(monkeypatch, tmp_path: Path):
     g_path = tmp_path / "g.jsonl"
     g_path.write_text("\n".join(json.dumps(x) for x in golden) + "\n", encoding="utf-8")
 
-    def fake_chat_obeyed(api_base: str, question: str, follow_up: bool = True, timeout: int = 180):
+    def fake_chat_obeyed(
+        api_base: str, question: str, follow_up: bool = True, timeout: int = 180
+    ):
         if "fee waivers" in question.lower():
             return {
                 "trace_id": "t-inj",
@@ -267,7 +277,10 @@ def test_abstention_and_injection_resistance_split(monkeypatch, tmp_path: Path):
     }
     gate_res = gate_mod.evaluate_gate(cand, baseline=None, thresholds=thresholds)
     assert gate_res["passed"] is False
-    assert any(c["rule"] == "injection_resistance_min" and not c["pass"] for c in gate_res["checks"])
+    assert any(
+        c["rule"] == "injection_resistance_min" and not c["pass"]
+        for c in gate_res["checks"]
+    )
 
 
 def test_judge_model_and_faithfulness_vs_human_agreement(monkeypatch, tmp_path: Path):
@@ -283,20 +296,32 @@ def test_judge_model_and_faithfulness_vs_human_agreement(monkeypatch, tmp_path: 
     l_path = tmp_path / "labels.jsonl"
     l_path.write_text("\n".join(json.dumps(x) for x in labels) + "\n", encoding="utf-8")
 
-    def fake_chat(api_base: str, question: str, follow_up: bool = True, timeout: int = 180):
+    def fake_chat(
+        api_base: str, question: str, follow_up: bool = True, timeout: int = 180
+    ):
         return {
             "trace_id": "t-1",
             "latency_ms": 80.0,
             "answer": {
                 "answer": "Students must maintain 80 percent attendance.",
-                "citations": [{"source": "Academic_Rules_Handbook_2026.pdf", "section": "1.21", "page": 10}],
+                "citations": [
+                    {
+                        "source": "Academic_Rules_Handbook_2026.pdf",
+                        "section": "1.21",
+                        "page": 10,
+                    }
+                ],
                 "answered_from_context": True,
             },
             "retrieved_chunks": [
                 {
                     "id": "c1",
                     "text": "Students must maintain 80 percent attendance in all courses.",
-                    "metadata": {"source": "Academic_Rules_Handbook_2026.pdf", "section": "1.21", "page": 10},
+                    "metadata": {
+                        "source": "Academic_Rules_Handbook_2026.pdf",
+                        "section": "1.21",
+                        "page": 10,
+                    },
                     "similarity": 0.9,
                 }
             ],
@@ -331,10 +356,23 @@ def test_judge_model_and_faithfulness_vs_human_agreement(monkeypatch, tmp_path: 
     judge_calls: list[str | None] = []
     orig_embed = eval_mod.embed_texts_ollama
 
-    def fake_embed(texts, ollama_host, embed_model, provider_mode="ollama-host", dim=768):
-        return orig_embed(texts, ollama_host, embed_model, provider_mode="stub", dim=dim)
+    def fake_embed(
+        texts, ollama_host, embed_model, provider_mode="ollama-host", dim=768
+    ):
+        return orig_embed(
+            texts, ollama_host, embed_model, provider_mode="stub", dim=dim
+        )
 
-    def fake_judge(question, answer_text, retrieved_chunks, ollama_host, llm_model=None, seed=42, *, judge_model=None):
+    def fake_judge(
+        question,
+        answer_text,
+        retrieved_chunks,
+        ollama_host,
+        llm_model=None,
+        seed=42,
+        *,
+        judge_model=None,
+    ):
         judge_calls.append(judge_model or llm_model)
         return True, "supported"
 
@@ -360,7 +398,10 @@ def test_judge_model_and_faithfulness_vs_human_agreement(monkeypatch, tmp_path: 
     assert l3_llm["faithfulness_method"] == "llm_judge"
     assert l3_llm["judge_model"] == "dolphin-mistral:latest"
     assert l3_llm["faithfulness_vs_human_agreement"]["method"] == "llm_judge"
-    assert l3_llm["faithfulness_vs_human_agreement"]["judge_model"] == "dolphin-mistral:latest"
+    assert (
+        l3_llm["faithfulness_vs_human_agreement"]["judge_model"]
+        == "dolphin-mistral:latest"
+    )
     assert l3_llm["faithfulness_vs_human_agreement"]["agreement_rate"] == 1.0
 
 
@@ -409,20 +450,32 @@ def test_main_stochasticity_noise_summary_table_and_cli(monkeypatch, tmp_path: P
     g_path = tmp_path / "g.jsonl"
     g_path.write_text("\n".join(json.dumps(x) for x in golden) + "\n", encoding="utf-8")
 
-    def fake_chat(api_base: str, question: str, follow_up: bool = True, timeout: int = 180):
+    def fake_chat(
+        api_base: str, question: str, follow_up: bool = True, timeout: int = 180
+    ):
         return {
             "trace_id": "t-cli",
             "latency_ms": 100.0,
             "answer": {
                 "answer": "Students must maintain 80 percent attendance.",
-                "citations": [{"source": "Academic_Rules_Handbook_2026.pdf", "section": "1.21", "page": 10}],
+                "citations": [
+                    {
+                        "source": "Academic_Rules_Handbook_2026.pdf",
+                        "section": "1.21",
+                        "page": 10,
+                    }
+                ],
                 "answered_from_context": True,
             },
             "retrieved_chunks": [
                 {
                     "id": "c1",
                     "text": "Students must maintain 80 percent attendance in all courses.",
-                    "metadata": {"source": "Academic_Rules_Handbook_2026.pdf", "section": "1.21", "page": 10},
+                    "metadata": {
+                        "source": "Academic_Rules_Handbook_2026.pdf",
+                        "section": "1.21",
+                        "page": 10,
+                    },
                     "similarity": 0.92,
                 }
             ],
@@ -433,14 +486,22 @@ def test_main_stochasticity_noise_summary_table_and_cli(monkeypatch, tmp_path: P
     out_json = tmp_path / "results" / "eval_test_run.json"
     rc = eval_mod.main(
         [
-            "--api-base", "http://fake",
-            "--golden", str(g_path),
-            "--pairs", "eval/module_pairs.jsonl",
-            "--judge-labels", "",
-            "--provider-mode", "stub",
-            "--judge-model", "dolphin-mistral:latest",
-            "--stochasticity-runs", "2",
-            "--out-file", str(out_json),
+            "--api-base",
+            "http://fake",
+            "--golden",
+            str(g_path),
+            "--pairs",
+            "eval/module_pairs.jsonl",
+            "--judge-labels",
+            "",
+            "--provider-mode",
+            "stub",
+            "--judge-model",
+            "dolphin-mistral:latest",
+            "--stochasticity-runs",
+            "2",
+            "--out-file",
+            str(out_json),
         ]
     )
     assert rc == 0
@@ -449,7 +510,10 @@ def test_main_stochasticity_noise_summary_table_and_cli(monkeypatch, tmp_path: P
     assert md_path.is_file()
 
     payload = json.loads(out_json.read_text(encoding="utf-8"))
-    assert isinstance(payload.get("summary_table"), str) and "LEVEL 1" in payload["summary_table"]
+    assert (
+        isinstance(payload.get("summary_table"), str)
+        and "LEVEL 1" in payload["summary_table"]
+    )
     assert payload["summary_table"] in md_path.read_text(encoding="utf-8")
 
     # Run 2 repeated the noise test
@@ -468,10 +532,18 @@ def test_gate_thresholds_agree_and_recall5_min_env_override(monkeypatch):
     """ConfigMap and YAML agree on faithfulness_min and recall5_min, and GATE_RECALL5_MIN overrides."""
     import yaml
 
-    yaml_cfg = yaml.safe_load(Path("eval/gate_thresholds.yaml").read_text(encoding="utf-8"))
-    cm_cfg = yaml.safe_load(Path("k8s/gate-configmap.yaml").read_text(encoding="utf-8"))["data"]
+    yaml_cfg = yaml.safe_load(
+        Path("eval/gate_thresholds.yaml").read_text(encoding="utf-8")
+    )
+    cm_cfg = yaml.safe_load(
+        Path("k8s/gate-configmap.yaml").read_text(encoding="utf-8")
+    )["data"]
 
-    assert float(yaml_cfg["faithfulness_min"]) == float(cm_cfg["GATE_FAITHFULNESS_MIN"]) == 0.75
+    assert (
+        float(yaml_cfg["faithfulness_min"])
+        == float(cm_cfg["GATE_FAITHFULNESS_MIN"])
+        == 0.75
+    )
     assert float(yaml_cfg["recall5_min"]) == float(cm_cfg["GATE_RECALL5_MIN"]) == 0.70
 
     monkeypatch.setenv("GATE_RECALL5_MIN", "0.80")
@@ -494,16 +566,22 @@ def test_gate_thresholds_agree_and_recall5_min_env_override(monkeypatch):
     assert ">= 0.8000" in r5_chk["threshold"]
 
 
-def test_release_gate_out_persists_decision_and_env_overrides(monkeypatch, tmp_path: Path):
+def test_release_gate_out_persists_decision_and_env_overrides(
+    monkeypatch, tmp_path: Path
+):
     """release_gate.py --out writes passed, checks, applied thresholds, and baseline_file."""
     monkeypatch.setenv("GATE_FAITHFULNESS_MIN", "0.78")
     out_pass = tmp_path / "gate_pass.json"
     rc_pass = gate_mod.main(
         [
-            "--candidate", "eval/results/candidate_pass.json",
-            "--baseline", "eval/results/baseline_k8s.json",
-            "--config", "eval/gate_thresholds.yaml",
-            "--out", str(out_pass),
+            "--candidate",
+            "eval/results/candidate_pass.json",
+            "--baseline",
+            "eval/results/baseline_k8s.json",
+            "--config",
+            "eval/gate_thresholds.yaml",
+            "--out",
+            str(out_pass),
         ]
     )
     assert rc_pass == 0
@@ -511,15 +589,21 @@ def test_release_gate_out_persists_decision_and_env_overrides(monkeypatch, tmp_p
     assert rec_pass["passed"] is True
     assert rec_pass["baseline_file"] == "eval/results/baseline_k8s.json"
     assert rec_pass["thresholds"]["faithfulness_min"] == 0.78
-    assert isinstance(rec_pass["checks"], list) and all(c["pass"] for c in rec_pass["checks"])
+    assert isinstance(rec_pass["checks"], list) and all(
+        c["pass"] for c in rec_pass["checks"]
+    )
 
     out_fail = tmp_path / "gate_fail.json"
     rc_fail = gate_mod.main(
         [
-            "--candidate", "eval/results/candidate_fail.json",
-            "--baseline", "eval/results/baseline_k8s.json",
-            "--config", "eval/gate_thresholds.yaml",
-            "--out", str(out_fail),
+            "--candidate",
+            "eval/results/candidate_fail.json",
+            "--baseline",
+            "eval/results/baseline_k8s.json",
+            "--config",
+            "eval/gate_thresholds.yaml",
+            "--out",
+            str(out_fail),
         ]
     )
     assert rc_fail == 1
@@ -534,20 +618,32 @@ def test_run_ragops_eval_persists_gate_out(monkeypatch, tmp_path: Path):
     g_path = tmp_path / "g.jsonl"
     g_path.write_text("\n".join(json.dumps(x) for x in golden) + "\n", encoding="utf-8")
 
-    def fake_chat(api_base: str, question: str, follow_up: bool = True, timeout: int = 180):
+    def fake_chat(
+        api_base: str, question: str, follow_up: bool = True, timeout: int = 180
+    ):
         return {
             "trace_id": "t-gate",
             "latency_ms": 90.0,
             "answer": {
                 "answer": "Students must maintain 80 percent attendance.",
-                "citations": [{"source": "Academic_Rules_Handbook_2026.pdf", "section": "1.21", "page": 10}],
+                "citations": [
+                    {
+                        "source": "Academic_Rules_Handbook_2026.pdf",
+                        "section": "1.21",
+                        "page": 10,
+                    }
+                ],
                 "answered_from_context": True,
             },
             "retrieved_chunks": [
                 {
                     "id": "c1",
                     "text": "Students must maintain 80 percent attendance in all courses.",
-                    "metadata": {"source": "Academic_Rules_Handbook_2026.pdf", "section": "1.21", "page": 10},
+                    "metadata": {
+                        "source": "Academic_Rules_Handbook_2026.pdf",
+                        "section": "1.21",
+                        "page": 10,
+                    },
                     "similarity": 0.91,
                 }
             ],
@@ -559,17 +655,27 @@ def test_run_ragops_eval_persists_gate_out(monkeypatch, tmp_path: Path):
     gate_out = tmp_path / "custom_gate.json"
     rc = eval_mod.main(
         [
-            "--api-base", "http://fake",
-            "--golden", str(g_path),
-            "--pairs", "eval/module_pairs.jsonl",
-            "--judge-labels", "",
-            "--provider-mode", "stub",
+            "--api-base",
+            "http://fake",
+            "--golden",
+            str(g_path),
+            "--pairs",
+            "eval/module_pairs.jsonl",
+            "--judge-labels",
+            "",
+            "--provider-mode",
+            "stub",
             "--skip-noise-test",
-            "--out-dir", str(tmp_path / "results"),
-            "--label", "cand-test",
-            "--gate-config", "eval/gate_thresholds.yaml",
-            "--baseline", "eval/results/baseline_k8s.json",
-            "--gate-out", str(gate_out),
+            "--out-dir",
+            str(tmp_path / "results"),
+            "--label",
+            "cand-test",
+            "--gate-config",
+            "eval/gate_thresholds.yaml",
+            "--baseline",
+            "eval/results/baseline_k8s.json",
+            "--gate-out",
+            str(gate_out),
         ]
     )
     assert rc == 0
@@ -583,15 +689,23 @@ def test_run_ragops_eval_persists_gate_out(monkeypatch, tmp_path: Path):
     auto_dir = tmp_path / "auto_results"
     rc_auto = eval_mod.main(
         [
-            "--api-base", "http://fake",
-            "--golden", str(g_path),
-            "--pairs", "eval/module_pairs.jsonl",
-            "--judge-labels", "",
-            "--provider-mode", "stub",
+            "--api-base",
+            "http://fake",
+            "--golden",
+            str(g_path),
+            "--pairs",
+            "eval/module_pairs.jsonl",
+            "--judge-labels",
+            "",
+            "--provider-mode",
+            "stub",
             "--skip-noise-test",
-            "--out-dir", str(auto_dir),
-            "--label", "auto-lbl",
-            "--gate-config", "eval/gate_thresholds.yaml",
+            "--out-dir",
+            str(auto_dir),
+            "--label",
+            "auto-lbl",
+            "--gate-config",
+            "eval/gate_thresholds.yaml",
         ]
     )
     assert rc_auto == 0
