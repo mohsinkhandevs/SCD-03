@@ -47,15 +47,15 @@ ROOT_PDF = ROOT / "Report_CS4032_Assignment03.pdf"
 SCREENSHOTS_DIR = ROOT / "screenshots"
 
 # ---------------------------------------------------------------------------
-# Color Palette (Academic / Systems Engineering)
+# Color Palette (Editorial Academic / Systems Engineering)
 # ---------------------------------------------------------------------------
-NAVY = colors.HexColor("#0f172a")
-SLATE_HDR = colors.HexColor("#1e3a5f")
-ACCENT = colors.HexColor("#0284c7")
-MONO_BLUE = colors.HexColor("#0369a1")
+NAVY = colors.HexColor("#0d253f")
+SLATE_HDR = colors.HexColor("#0d253f")
+ACCENT = colors.HexColor("#0e7490")
+MONO_BLUE = colors.HexColor("#0f4c75")
 TEXT_MAIN = colors.HexColor("#1e293b")
 TEXT_MUTED = colors.HexColor("#475569")
-ZEBRA = colors.HexColor("#f8fafc")
+ZEBRA = colors.HexColor("#f7fafc")
 CARD_BG = colors.HexColor("#f8fafc")
 BORDER = colors.HexColor("#cbd5e1")
 BORDER_LIGHT = colors.HexColor("#e2e8f0")
@@ -183,9 +183,9 @@ def _verify_glyphs() -> None:
 # Inline Markup Helpers
 # ---------------------------------------------------------------------------
 def code(text: str, size_delta: float = -0.3) -> str:
-    """Format inline code safely in monospace blue."""
+    """Format inline code safely in restrained slate-blue monospace."""
     _ = size_delta
-    return f'<font name="{MONO}" color="#0369a1">{escape(text)}</font>'
+    return f'<font name="{MONO}" color="#0f4c75">{escape(text)}</font>'
 
 
 def th_code(text: str) -> str:
@@ -198,11 +198,11 @@ def b(text: str) -> str:
 
 
 def pass_badge(label: str = "PASS") -> str:
-    return f'<font name="{SANS}-Bold" color="#166534">[{escape(label)}]</font>'
+    return f'<font name="{SANS}-Bold" color="#166534" backColor="#dcfce7">\u00a0{escape(label)}\u00a0</font>'
 
 
 def fail_badge(label: str = "FAIL") -> str:
-    return f'<font name="{SANS}-Bold" color="#991b1b">[{escape(label)}]</font>'
+    return f'<font name="{SANS}-Bold" color="#991b1b" backColor="#fee2e2">\u00a0{escape(label)}\u00a0</font>'
 
 
 # ---------------------------------------------------------------------------
@@ -210,13 +210,21 @@ def fail_badge(label: str = "FAIL") -> str:
 # ---------------------------------------------------------------------------
 def make_styles() -> dict[str, ParagraphStyle]:
     return {
+        "kicker": ParagraphStyle(
+            "Kicker",
+            fontName=f"{SANS}-Bold",
+            fontSize=6.4,
+            leading=7.8,
+            textColor=ACCENT,
+            spaceAfter=1.0,
+        ),
         "title": ParagraphStyle(
             "TitleMain",
             fontName=f"{SANS}-Bold",
-            fontSize=12.8,
-            leading=15.0,
+            fontSize=12.4,
+            leading=14.4,
             textColor=NAVY,
-            spaceAfter=1.5,
+            spaceAfter=1.2,
         ),
         "subtitle": ParagraphStyle(
             "Subtitle",
@@ -422,7 +430,7 @@ def sec_heading(num: str, title: str) -> Table:
     tbl.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (0, 0), ACCENT),
+                ("BACKGROUND", (0, 0), (0, 0), NAVY),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("LEFTPADDING", (0, 0), (0, 0), 2),
                 ("RIGHTPADDING", (0, 0), (0, 0), 2),
@@ -430,7 +438,7 @@ def sec_heading(num: str, title: str) -> Table:
                 ("RIGHTPADDING", (1, 0), (1, 0), 0),
                 ("TOPPADDING", (0, 0), (-1, -1), 1.5),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 2.0),
-                ("LINEBELOW", (0, 0), (-1, 0), 0.9, ACCENT),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.85, NAVY),
             ]
         )
     )
@@ -446,7 +454,7 @@ def styled_table(
     pad_h: float = 3.2,
     extra_styles: list[tuple] | None = None,
 ) -> Table:
-    """Build a standard academic table with navy header, zebra shading, and repeatRows."""
+    """Build a booktabs-style academic table with navy header, zebra rows, and horizontal hairlines."""
     hdr_row = [p(h, "th") for h in headers]
     body_rows = [
         [c if isinstance(c, Paragraph) else p(c, cell_style) for c in r] for r in rows
@@ -455,9 +463,10 @@ def styled_table(
     styles: list[tuple] = [
         ("BACKGROUND", (0, 0), (-1, 0), SLATE_HDR),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, ZEBRA]),
-        ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
-        ("LINEABOVE", (0, 0), (-1, 0), 0.8, NAVY),
-        ("LINEBELOW", (0, 0), (-1, 0), 0.8, NAVY),
+        ("LINEABOVE", (0, 0), (-1, 0), 1.0, NAVY),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.9, NAVY),
+        ("LINEBELOW", (0, 1), (-1, -2), 0.35, BORDER_LIGHT),
+        ("LINEBELOW", (0, -1), (-1, -1), 0.85, NAVY),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING", (0, 0), (-1, -1), pad_h),
         ("RIGHTPADDING", (0, 0), (-1, -1), pad_h),
@@ -476,12 +485,13 @@ def callout_box(text: str, accent: colors.Color = PASS_FG, bg: colors.Color = PA
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), bg),
-                ("BOX", (0, 0), (-1, -1), 0.45, BORDER),
-                ("LINEBEFORE", (0, 0), (0, -1), 2.5, accent),
+                ("BOX", (0, 0), (-1, -1), 0.45, BORDER_LIGHT),
+                ("LINEABOVE", (0, 0), (-1, 0), 1.6, accent),
+                ("LINEBEFORE", (0, 0), (0, -1), 2.2, accent),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-                ("TOPPADDING", (0, 0), (-1, -1), 3.0),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3.0),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.8),
             ]
         )
     )
@@ -553,15 +563,17 @@ class NumberedCanvas(canvas.Canvas):
 def build_page1() -> list:
     story: list = []
 
-    # Header Banner
+    # Top navy editorial rule + Header Banner
+    top_bar = Table([[""]], colWidths=[USABLE_W], rowHeights=[2.8])
+    top_bar.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NAVY), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    story.append(top_bar)
+    story.append(Spacer(1, 2.5))
+
     left_hdr = [
+        p("FAST-NUCES ISLAMABAD \u00b7 SOFTWARE CONSTRUCTION AND DEVELOPMENT (CS4032) \u00b7 FALL 2026", "kicker"),
         p("RAHBAR RAGOps: Operating &amp; Managing Enterprise Retrieval Pipelines", "title"),
         p(
-            "Software Construction and Development (CS4032) \u00b7 Assignment 03 \u2014 RAGOps \u00b7 Fall 2026",
-            "subtitle",
-        ),
-        p(
-            "FAST-NUCES Islamabad \u00b7 Ref: Xu et al. (2026) \u00b7 Minikube v1.34 / Kubernetes v1.31.0 (Calico CNI, ns "
+            "Assignment 03 \u2014 Technical Engineering Report \u00b7 Ref: Xu et al. (2026) \u00b7 Minikube v1.34 / K8s v1.31.0 (Calico CNI, ns "
             + code("rahbar")
             + ")",
             "meta_left",
@@ -576,7 +588,7 @@ def build_page1() -> list:
             "meta_right",
         )
     ]
-    hdr_tbl = Table([[left_hdr, right_hdr]], colWidths=[305, USABLE_W - 305])
+    hdr_tbl = Table([[left_hdr, right_hdr]], colWidths=[312, USABLE_W - 312])
     hdr_tbl.setStyle(
         TableStyle(
             [
@@ -584,20 +596,20 @@ def build_page1() -> list:
                 ("LEFTPADDING", (0, 0), (-1, -1), 0),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 0),
                 ("TOPPADDING", (0, 0), (-1, -1), 0),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                ("LINEBELOW", (0, 0), (-1, 0), 1.6, ACCENT),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.9, NAVY),
             ]
         )
     )
     story.append(hdr_tbl)
-    story.append(Spacer(1, 3))
+    story.append(Spacer(1, 2.5))
 
     # Executive Summary + AI Statement (left) | Contribution Table (right)
     exec_card = Table(
         [
             [
                 p(
-                    f"{b('EXECUTIVE SUMMARY &amp; THEORETICAL BASIS')}<br/>"
+                    f'<font color="#0e7490"><b>EXECUTIVE SUMMARY &amp; THEORETICAL BASIS</b></font><br/>'
                     f"RAHBAR extends FAST-NUCES's academic advising RAG system to operationalize the "
                     f"<i>Xu et al. (2026)</i> RAGOps lifecycle on a hardened Minikube/Calico cluster "
                     f"(namespace {code('rahbar')}). It integrates four pre-chunking verification gates, "
@@ -615,12 +627,12 @@ def build_page1() -> list:
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
-                ("BOX", (0, 0), (-1, -1), 0.45, BORDER),
-                ("LINEBEFORE", (0, 0), (0, -1), 2.5, ACCENT),
+                ("BOX", (0, 0), (-1, -1), 0.45, BORDER_LIGHT),
+                ("LINEABOVE", (0, 0), (-1, 0), 1.6, NAVY),
                 ("LEFTPADDING", (0, 0), (-1, -1), 5),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-                ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.2),
             ]
         )
     )
@@ -628,7 +640,7 @@ def build_page1() -> list:
         [
             [
                 p(
-                    f"{b('AI USAGE STATEMENT (HONEST ATTRIBUTION)')}<br/>"
+                    f'<font color="#166534"><b>AI USAGE STATEMENT (HONEST ATTRIBUTION)</b></font><br/>'
                     f"AI coding agents (Muse/Boone, Claude Code, and Gemini-assisted orchestration) were "
                     f"used for code, test, and Kubernetes manifest remediation, cluster verification "
                     f"automation, and report drafting ({code('docs/AI-USAGE.md')}). Every metric, trace, "
@@ -644,12 +656,12 @@ def build_page1() -> list:
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), PASS_CARD_BG),
-                ("BOX", (0, 0), (-1, -1), 0.45, BORDER),
-                ("LINEBEFORE", (0, 0), (0, -1), 2.5, PASS_FG),
+                ("BOX", (0, 0), (-1, -1), 0.45, BORDER_LIGHT),
+                ("LINEABOVE", (0, 0), (-1, 0), 1.6, PASS_FG),
                 ("LEFTPADDING", (0, 0), (-1, -1), 5),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-                ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.2),
             ]
         )
     )
@@ -919,7 +931,7 @@ def build_page2() -> list:
                 "Observed Cluster Evidence",
             ],
             t2_rows,
-            col_widths=[64, 92, 122, 98, 151.2],
+            col_widths=[68, 90, 120, 98, 151.2],
             cell_style="td_p2",
             pad_v=1.8,
             pad_h=2.8,
@@ -1172,6 +1184,7 @@ def build_page3() -> list:
         ("SPAN", (0, 4), (0, 6)),
         ("SPAN", (0, 7), (0, 9)),
         ("VALIGN", (0, 1), (0, -1), "MIDDLE"),
+        ("LINEAFTER", (0, 1), (0, -1), 0.4, BORDER_LIGHT),
     ]
     story.append(
         styled_table(
@@ -1273,27 +1286,63 @@ def build_page4() -> list:
         )
     )
 
-    cand_left = [
-        p(f"Passing Candidate ({code('candidate_pass.json')})", "h3"),
-        p(
-            f"Targets isolated {code('api-candidate:8000')} and {code('rahbar_corpus_candidate')} "
-            f"({code('COLLECTION_VERSION=candidate-v2')}, {code('TOP_K=5')}) with "
-            f"{code('PROMPT_TEMPLATE=strict_concise_v2')}, enforcing terse clause-grounded answers to cut "
-            f"generation tail latency while maintaining retrieval depth.",
-            "body_sm",
-        ),
-    ]
-    cand_right = [
-        p(f"Degraded Failing Candidate ({code('candidate_fail.json')})", "h3"),
-        p(
-            f"Applies {code('k8s/candidate-fail-config.yaml')} over {code('rahbar-candidate-config')}: sets "
-            f"{code('TOP_K=1')}, {code('PROMPT_TEMPLATE=bad_unconstrained_v0')}, and "
-            f"{code('COLLECTION_VERSION=candidate-fail-v0')}, demonstrating how single-chunk retrieval and "
-            f"unconstrained prompting break both recall and grounding.",
-            "body_sm",
-        ),
-    ]
-    c_grid = Table([[cand_left, cand_right]], colWidths=[263.6, 263.6])
+    cand_left_card = Table(
+        [
+            [
+                p(
+                    f'<font color="#0d253f"><b>Passing Candidate ({code("candidate_pass.json")})</b></font><br/>'
+                    f"Targets isolated {code('api-candidate:8000')} and {code('rahbar_corpus_candidate')} "
+                    f"({code('COLLECTION_VERSION=candidate-v2')}, {code('TOP_K=5')}) with "
+                    f"{code('PROMPT_TEMPLATE=strict_concise_v2')}, enforcing terse clause-grounded answers to cut "
+                    f"generation tail latency while maintaining retrieval depth.",
+                    "td_p2",
+                )
+            ]
+        ],
+        colWidths=[260.6],
+    )
+    cand_left_card.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+                ("BOX", (0, 0), (-1, -1), 0.45, BORDER_LIGHT),
+                ("LINEABOVE", (0, 0), (-1, 0), 1.5, PASS_FG),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+            ]
+        )
+    )
+    cand_right_card = Table(
+        [
+            [
+                p(
+                    f'<font color="#0d253f"><b>Degraded Failing Candidate ({code("candidate_fail.json")})</b></font><br/>'
+                    f"Applies {code('k8s/candidate-fail-config.yaml')} over {code('rahbar-candidate-config')}: sets "
+                    f"{code('TOP_K=1')}, {code('PROMPT_TEMPLATE=bad_unconstrained_v0')}, and "
+                    f"{code('COLLECTION_VERSION=candidate-fail-v0')}, demonstrating how single-chunk retrieval and "
+                    f"unconstrained prompting break both recall and grounding.",
+                    "td_p2",
+                )
+            ]
+        ],
+        colWidths=[260.6],
+    )
+    cand_right_card.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
+                ("BOX", (0, 0), (-1, -1), 0.45, BORDER_LIGHT),
+                ("LINEABOVE", (0, 0), (-1, 0), 1.5, FAIL_FG),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+            ]
+        )
+    )
+    c_grid = Table([[cand_left_card, cand_right_card]], colWidths=[266.6, 260.6])
     c_grid.setStyle(
         TableStyle(
             [
@@ -1398,6 +1447,7 @@ def build_page4() -> list:
         ("SPAN", (0, 3), (0, 5)),
         ("SPAN", (0, 6), (0, 10)),
         ("VALIGN", (0, 1), (0, -1), "MIDDLE"),
+        ("LINEAFTER", (0, 1), (0, -1), 0.4, BORDER_LIGHT),
         ("BACKGROUND", (0, 11), (-1, 11), ZEBRA),
     ]
     story.append(
@@ -1571,7 +1621,7 @@ def build_page5() -> list:
         [
             [
                 p(
-                    f'<font color="#0284c7"><b>5-Line D5 Root-Cause Diagnosis (Trace: {code("8b0dbee2-c05c-4891-9e49-f71833d95eca")}, Question {code("G24")})</b></font><br/>'
+                    f'<font color="#0e7490"><b>5-Line D5 Root-Cause Diagnosis (Trace: {code("8b0dbee2-c05c-4891-9e49-f71833d95eca")}, Question {code("G24")})</b></font><br/>'
                     f"{b('1.')} Trace {code('8b0dbee2-c05c-4891-9e49-f71833d95eca')} ({code('cache_hit=false')}, "
                     f"{code('filters_applied={\"superseded\": false, \"include_old_versions\": false}')}) received: "
                     f"<i>\"Compare the admission fee exemption rule for FAST alumni with the refundable deposit and credit-hour tuition cost.\"</i><br/>"
@@ -1602,11 +1652,12 @@ def build_page5() -> list:
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
-                ("BOX", (0, 0), (-1, -1), 0.45, BORDER),
+                ("BOX", (0, 0), (-1, -1), 0.45, BORDER_LIGHT),
+                ("LINEABOVE", (0, 0), (-1, 0), 1.5, ACCENT),
                 ("LEFTPADDING", (0, 0), (-1, -1), 4.5),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 4.5),
-                ("TOPPADDING", (0, 0), (-1, -1), 3.0),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3.0),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.8),
             ]
         )
     )
@@ -1968,7 +2019,7 @@ def build_page7() -> list:
 
 
 def qa_card(title: str, body_html: str, extra_flowables: list | None = None) -> Table:
-    rows: list[list] = [[p(f'<font color="#0284c7"><b>{title}</b></font><br/>{body_html}', "qa_body")]]
+    rows: list[list] = [[p(f'<font color="#0e7490"><b>{title}</b></font><br/>{body_html}', "qa_body")]]
     if extra_flowables:
         for item in extra_flowables:
             rows.append([item])
@@ -1977,11 +2028,12 @@ def qa_card(title: str, body_html: str, extra_flowables: list | None = None) -> 
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, -1), CARD_BG),
-                ("BOX", (0, 0), (-1, -1), 0.45, BORDER),
+                ("BOX", (0, 0), (-1, -1), 0.45, BORDER_LIGHT),
+                ("LINEABOVE", (0, 0), (-1, 0), 1.5, NAVY),
                 ("LEFTPADDING", (0, 0), (-1, -1), 5),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+                ("TOPPADDING", (0, 0), (-1, -1), 2.3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2.3),
             ]
         )
     )
@@ -2158,7 +2210,7 @@ def build_page8() -> list:
                 f"Per-workload Pod identity with {code('automountServiceAccountToken: false')} (prevents K8s API access); provides workload attribution in manifests rather than Chroma HTTP auth.",
             ],
         ],
-        col_widths=[78, 146, 293.2],
+        col_widths=[82, 144, 291.2],
         cell_style="td_p1",
         pad_v=1.35,
         pad_h=2.5,
