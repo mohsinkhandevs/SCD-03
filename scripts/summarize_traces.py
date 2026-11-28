@@ -74,7 +74,7 @@ def summarize_traces(
         ts_raw = rec.get("timestamp")
         if cutoff is not None and ts_raw:
             try:
-                ts = datetime.fromisoformat(str(ts_raw).replace("Z", "+00:00"))
+                ts = datetime.fromisoformat(str(ts_raw))
                 if ts.tzinfo is None:
                     ts = ts.replace(tzinfo=UTC)
                 if ts < cutoff:
