@@ -3,11 +3,17 @@
   Bring the RAHBAR demo stack up after a reboot with ONE command.
 .DESCRIPTION
   Idempotent. Starts minikube if needed, waits for every pod in namespace
-  `rahbar`, checks the Chroma index and the Ollama models, starts the UI/API
-  port-forwards, pre-warms Ollama with one real question and prints a status
-  table. Uses `minikube start` only; it never deletes anything.
-  Usage:  .\scripts\demo-up.ps1
+  `rahbar`, ensures Ollama is running with the required models, starts the
+  UI/API/Ingress port-forwards, verifies /readyz and Chroma chunk count
+  through the API (without heavy in-pod Python processes), pre-warms Ollama
+  with one real question, and prints a summary. Uses `minikube start` only;
+  it never deletes anything.
+  Usage:  .\scripts\demo-up.ps1 [-OpenBrowser]
 #>
+param(
+  [switch]$OpenBrowser
+)
+
 $ErrorActionPreference = 'Continue'
 $ns = 'rahbar'
 $mk = 'C:\Program Files\Kubernetes\Minikube'
@@ -53,15 +59,17 @@ while ((Get-Date) -lt $deadline) {
 kubectl get pods -n $ns | Out-Host
 if ($ok) { Pass 'all pods Running; api >= 3 Ready' } else { Fail 'pods not all Ready within 10 min (wait 2 more minutes and re-run; see docs/DEMO.md troubleshooting)' }
 
-# 4. index present + Ollama models present
-$cnt = kubectl exec deploy/api -n $ns -- python -c "import chromadb;print(chromadb.HttpClient(host='chroma',port=8000).get_collection('rahbar_corpus').count())" 2>$null
-if ($cnt -and [int]$cnt -gt 0) { Pass "Chroma collection rahbar_corpus has $cnt chunks" } else { Fail 'Chroma collection is empty/missing - run the indexer Job (docs/DEMO.md, rebuild section)' }
+# 4. Ollama models present + reachable (no heavy chromadb imports inside 128Mi API pods)
 $provider = kubectl get cm rahbar-config -n $ns -o jsonpath='{.data.LLM_PROVIDER}'
 if ($provider -eq 'ollama-host') {
-  # GPU mode: the api talks to the Ollama running on this laptop (RTX GPU), reached from the cluster as
-  # host.minikube.internal:11434. That Ollama stays bound to 127.0.0.1 - nothing is exposed on 0.0.0.0.
   $tags = $null
   try { $tags = (Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 10).models.name -join ' ' } catch { }
+  if (-not $tags -and (Get-Command ollama -ErrorAction SilentlyContinue)) {
+    Info 'host Ollama not answering yet - starting ollama serve'
+    Start-Process -WindowStyle Hidden -FilePath ollama -ArgumentList 'serve' | Out-Null
+    Start-Sleep -Seconds 4
+    try { $tags = (Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 10).models.name -join ' ' } catch { }
+  }
   if (-not $tags) { Fail 'host Ollama is not answering on 127.0.0.1:11434 - start the Ollama app and re-run' }
   foreach ($m in 'nomic-embed-text', 'llama3.2:3b') {
     if ($tags -match [regex]::Escape($m)) { Pass "host Ollama has model $m" }
@@ -82,39 +90,12 @@ if ($provider -eq 'ollama-host') {
   }
 }
 
-# 4b. index health: after an unclean node crash Chroma's HNSW index can silently miss
-#     recent vectors (measured: recall@5 0.833 -> 0.654, no error anywhere). Compare the
-#     approximate search with an exact brute-force search for a fixed question.
-$probePy = @'
-import chromadb, math
-from app.providers import get_provider
-from app.services.chat import query_text
-q = "What is the tuition fee per credit hour?"
-e = get_provider().embed([query_text(q)])[0]
-c = chromadb.HttpClient(host="chroma", port=8000).get_collection("rahbar_corpus")
-d = c.get(where={"superseded": False}, include=["embeddings"])
-def cos(a, b):
-    return sum(x * y for x, y in zip(a, b)) / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
-exact = sorted(((cos(e, v), i) for i, v in zip(d["ids"], d["embeddings"])), reverse=True)[:3]
-ann = c.query(query_embeddings=[e], n_results=5, where={"superseded": False})["ids"][0]
-print("OK" if exact[0][1] in ann else "STALE")
-'@
-$health = ($probePy | kubectl exec -i deploy/api -n $ns -- python - 2>$null | Select-Object -Last 1)
-if ($health -eq 'OK') { Pass 'vector index health: approximate search agrees with exact search' }
-else {
-  Fail "vector index looks stale or unreachable ($health) - dropping the collection and re-indexing from scratch (about 4 minutes; api is not Ready meanwhile)"
-  kubectl exec deploy/api -n $ns -- python -c "import chromadb;chromadb.HttpClient(host='chroma',port=8000).delete_collection('rahbar_corpus')" | Out-Host
-  $jobName = 'demo-reindex-' + (Get-Date -Format 'HHmmss')
-  kubectl create job --from=cronjob/reindex $jobName -n $ns | Out-Host
-  Write-Host "Wait for it:  kubectl wait --for=condition=complete job/$jobName -n $ns --timeout=900s   then re-run demo-up.ps1" -ForegroundColor Yellow
-}
-
-# 5. port-forwards (restart them so they are fresh)
+# 5. port-forwards (UI :3000, API :8000, Ingress :8080)
 function Start-Forward($svc, $local, $remote, $fwdNs = $ns) {
   $existing = Get-NetTCPConnection -LocalPort $local -State Listen -ErrorAction SilentlyContinue
   if ($existing) {
     $alive = $false
-    try { Invoke-WebRequest -UseBasicParsing "http://localhost:$local/" -TimeoutSec 5 | Out-Null; $alive = $true } catch { if ($_.Exception.Response) { $alive = $true } }  # any HTTP answer (even 404) = forward works
+    try { Invoke-WebRequest -UseBasicParsing "http://localhost:$local/" -TimeoutSec 5 | Out-Null; $alive = $true } catch { if ($_.Exception.Response) { $alive = $true } }
     if ($alive) { Pass "port-forward on :$local already working"; return }
     $existing | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
   }
@@ -126,11 +107,35 @@ Start-Forward 'ui' 3000 80
 Start-Forward 'api' 8000 8000
 Start-Forward 'ingress-nginx-controller' 8080 80 'ingress-nginx'
 
+# 5b. verify API readiness (Chroma count + Redis + embedding pin) and UI proxy
+try {
+  $rz = Invoke-RestMethod http://localhost:8000/readyz -TimeoutSec 10
+  if ($rz.status -eq 'ready' -and [int]$rz.collection_count -gt 0) {
+    Pass "API /readyz -> ready ($($rz.collection_count) chunks, $($rz.embed_model))"
+  } else {
+    Fail "API /readyz not ready: $($rz | ConvertTo-Json -Compress)"
+  }
+} catch {
+  Fail "API /readyz check failed: $($_.Exception.Message)"
+}
+
+try {
+  $uiRes = Invoke-WebRequest -UseBasicParsing http://localhost:3000/ -TimeoutSec 10
+  $uiReady = Invoke-RestMethod http://localhost:3000/api/readyz -TimeoutSec 10
+  if ($uiRes.StatusCode -eq 200 -and $uiReady.status -eq 'ready') {
+    Pass 'Chat UI :3000 and /api/readyz proxy responding cleanly'
+  } else {
+    Fail "Chat UI proxy check failed (status=$($uiRes.StatusCode), api=$($uiReady.status))"
+  }
+} catch {
+  Fail "Chat UI :3000 check failed: $($_.Exception.Message)"
+}
+
 # 6. pre-warm Ollama with one real question
 Info 'pre-warming Ollama with one real question (first call loads the model into RAM: can take 30-90 s)'
 $sw = [Diagnostics.Stopwatch]::StartNew()
 try {
-  $body = @{ question = 'What is the tuition fee per credit hour?'; follow_up = $true } | ConvertTo-Json   # follow_up skips the semantic cache, so the model really runs
+  $body = @{ question = 'What is the tuition fee per credit hour?'; follow_up = $true } | ConvertTo-Json
   $r = Invoke-RestMethod -Uri 'http://localhost:8000/chat' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 300
   $sw.Stop()
   Pass ("pre-warm answered in {0:N1} s (answered_from_context={1})" -f $sw.Elapsed.TotalSeconds, $r.answer.answered_from_context)
@@ -150,8 +155,16 @@ if ($hpaOk) { Pass "HPA reads a real value: $($h -replace '\s+',' ')" } else { W
 Write-Host ''
 kubectl get pods,hpa -n $ns | Out-Host
 Write-Host ''
-Write-Host 'Chat UI : http://localhost:3000' -ForegroundColor Yellow
-Write-Host 'API     : http://localhost:8000  (POST /chat, GET /readyz, /metrics)' -ForegroundColor Yellow
-Write-Host 'Ingress : http://localhost:8080  (send header Host: rahbar.local; /api/... -> api, / -> ui)' -ForegroundColor Yellow
-if ($fail -eq 0) { Write-Host 'RESULT: PASS - demo stack is up' -ForegroundColor Green; exit 0 }
-else { Write-Host "RESULT: FAIL ($fail problem(s))" -ForegroundColor Red; exit 1 }
+Write-Host 'Chat UI      : http://localhost:3000' -ForegroundColor Yellow
+Write-Host 'API Swagger  : http://localhost:8000/docs' -ForegroundColor Yellow
+Write-Host 'Metrics      : http://localhost:8000/metrics' -ForegroundColor Yellow
+Write-Host 'Ingress      : http://localhost:8080  (Host: rahbar.local)' -ForegroundColor Yellow
+
+if ($fail -eq 0) {
+  Write-Host 'RESULT: PASS - demo stack is up' -ForegroundColor Green
+  if ($OpenBrowser) { Start-Process 'http://localhost:3000' }
+  exit 0
+} else {
+  Write-Host "RESULT: FAIL ($fail problem(s))" -ForegroundColor Red
+  exit 1
+}
