@@ -1,3 +1,4 @@
+# ruff: noqa: N999
 """Failure-analysis stage A: index the scanned PDF WITHOUT OCR (measured).
 
 Runs in the indexer image (``python /probe.py``) against the corpus PVC. It

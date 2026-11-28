@@ -21,8 +21,12 @@ id_rsa*
 
 # --- Corpus PDFs (MANIFEST.md + fetch script are committed instead) ---
 corpus/raw/
-corpus/**/*.pdf
-corpus/*.pdf
+corpus/datalake/
+corpus/quarantine/
+corpus/archive/
+corpus/reports/
+corpus/raw/*.pdf
+corpus/raw/**/*.pdf
 
 # --- Python ---
 __pycache__/
@@ -45,3 +49,7 @@ htmlcov/
 .idea/
 .vscode/
 *.log
+
+# --- Local assignment / reference specs ---
+assignment_03.md
+ragops_operating_and_managing_retrieval_augmented_generation_pipelines.md
