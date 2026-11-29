@@ -2,7 +2,7 @@
 
 > **Software Construction and Development (CS4032) — Assignment 03 (RAGOps, Fall 2026)**  
 > **Authors:** Jaweria Abdul Hameed (`i243025`, `jaweriahameed06@gmail.com`) • Mohsin Khan (`i243135`, `mohsinkhan.devs@gmail.com`)  
-> **Technical Report PDF:** [Report_CS4032_Assignment03.pdf](Report_CS4032_Assignment03.pdf) (generated natively via `python report/build_report.py` → [report/Report_CS4032_Assignment03.pdf](report/Report_CS4032_Assignment03.pdf))  
+> **Technical Report PDF:** [i243135-i243025-Assignment-03-Report.pdf](i243135-i243025-Assignment-03-Report.pdf) (generated natively via `python report/build_report.py` → [report/Report_CS4032_Assignment03.pdf](report/Report_CS4032_Assignment03.pdf))  
 > **Kubernetes Guide:** [k8s/README.md](k8s/README.md)  
 > **Evaluation Results Index:** [eval/results/README.md](eval/results/README.md)  
 > **Paper Foundation:** *RAGOps: Operating and Managing Retrieval-Augmented Generation Pipelines* (Xu et al., 2026)

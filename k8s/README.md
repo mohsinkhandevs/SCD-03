@@ -112,7 +112,7 @@ Verify idempotent re-indexing and ingest Batch B:
 # Verify unchanged re-run embeds exactly 0 chunks
 kubectl create job --from=cronjob/reindex reindex-unchanged-1 -n rahbar
 kubectl wait --for=condition=complete job/reindex-unchanged-1 -n rahbar --timeout=300s
-kubectl logs job/reindex-unchanged-1 -n rahbar | grep "chunks_embedded: 0"
+kubectl logs job/reindex-unchanged-1 -n rahbar | grep "embedded=0"
 
 # Ingest Batch B (with planted defects & version superseding)
 kubectl cp corpus/batch_b/. rahbar/pvc-helper:/corpus/batch_b
